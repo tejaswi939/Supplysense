@@ -165,10 +165,11 @@ def _detail(db, user: User, route_id: int) -> RouteOut:
                         .join(Product, Product.id == DeliveryItem.product_id).join(D, D.id == DeliveryItem.delivery_id)
                         .where(D.route_id == route_id).order_by(DeliveryItem.id)).mappings():
         items.setdefault(r["delivery_id"], []).append(LoadOut(**{k: r[k] for k in LoadOut.model_fields}))
-    # a part: the rest of the order travels in another trip of the same plan
+    # a part: the rest of the order travels in another trip of the same plan. A plan is one transaction, so its rows share
+    # their creation time; a later attempt to deliver the same order does not
     other = aliased(D)
-    part = select(other.id).where(other.sales_order_id == D.sales_order_id, other.id != D.id, other.due_date == D.due_date,
-                                  other.status != "cancelled", other.settled == D.settled).correlate(D).exists()
+    part = select(other.id).where(other.sales_order_id == D.sales_order_id, other.id != D.id, other.created_at == D.created_at,
+                                  other.status != "cancelled").correlate(D).exists()
     stops = db.execute(select(D.id, D.sales_order_id.label("order_id"), SalesOrder.number.label("order_number"), Retailer.name.label("retailer_name"),
                               Retailer.city, Retailer.phone, Retailer.window_open, Retailer.window_close, D.status, D.planned_arrival,
                               D.delivered_at, D.weight_kg, part.label("is_part"))

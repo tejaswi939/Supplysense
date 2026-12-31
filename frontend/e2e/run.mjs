@@ -406,6 +406,7 @@ try {
   for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
     await cdp("Page.navigate", { url: `http://localhost:5200${path}` });
     await sees(text);
+    if (path === routePage && (await js("document.body.innerText.includes('Part of the order')"))) { failures++; console.log("FAIL a second attempt is shown as a part"); }
     if (await js("document.documentElement.scrollWidth>innerWidth")) { failures++; console.log("FAIL page is wider than the phone:", path); }
     await shot(`phone${path.replaceAll("/", "-").replace(/\d+/, "one")}`);
   }
