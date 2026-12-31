@@ -1,14 +1,14 @@
 """Products, categories, warehouses, suppliers and retailers. All follow one pattern, defined by `resource`."""
 from datetime import time
 from decimal import Decimal
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Literal
 
 from fastapi import APIRouter, Query, Request
 from pydantic import EmailStr, Field, create_model
 from sqlalchemy import exists, func, or_, select
 
 from ..core.errors import ApiError
-from ..models import (Category, Product, Retailer, Supplier, SupplierProduct, User, Warehouse, WarehouseInventory)
+from ..models import (Category, DeliveryRoute, Driver, Product, Retailer, Supplier, SupplierProduct, User, Vehicle, Warehouse, WarehouseInventory)
 from ..services.audit import apply_changes, record
 from .deps import Db, PathId, permissions_of, require
 from .fields import Code, Days, Id, Latitude, Limit, Longitude, Money, Phone, Quantity, Rate, Size, Text
@@ -157,6 +157,50 @@ class RetailerOut(Output):
     is_active: bool
 
 
+class VehicleIn(Input):
+    code: Code
+    warehouse_id: Id
+    vehicle_type: Text(50)
+    capacity_kg: Size
+    capacity_m3: Size
+    fuel_type: Literal["diesel", "petrol", "cng", "electric"]
+    km_per_litre: Annotated[Decimal, Field(gt=0, max_digits=7, decimal_places=4)]      # per kg for cng, per kWh for electric
+    fixed_cost_per_trip: Money = Decimal(0)
+
+
+class VehicleOut(Output):
+    id: int
+    code: str
+    warehouse_id: int
+    warehouse_name: str
+    vehicle_type: str
+    capacity_kg: Decimal
+    capacity_m3: Decimal
+    fuel_type: str
+    km_per_litre: Decimal
+    fixed_cost_per_trip: Decimal | None
+    is_active: bool
+
+
+class DriverIn(Input):
+    code: Code
+    name: Text(200)
+    warehouse_id: Id
+    phone: Phone | None = None
+    cost_per_trip: Money = Decimal(0)
+
+
+class DriverOut(Output):
+    id: int
+    code: str
+    name: str
+    warehouse_id: int
+    warehouse_name: str
+    phone: str | None
+    cost_per_trip: Decimal | None
+    is_active: bool
+
+
 def patch_of(model: type[Input], active: bool = True) -> type[PartialInput]:
     """Same rules as the create form, but every field may be left out."""
     fields = {n: (f.annotation if not f.metadata else Annotated[f.annotation, *f.metadata], f)
@@ -180,19 +224,22 @@ def check_refs(db, company_id: int, refs: dict, values: dict) -> None:
 
 
 COSTS = ("purchase_cost", "unit_cost", "expected_cost", "net", "gst", "total")
+TRIP_COSTS = ("fixed_cost_per_trip", "cost_per_trip", "fuel_cost", "total_cost")
 
 
 def hide_costs(row: dict, user: User) -> dict:
     """Purchase costs are only for roles that may see costs and profit."""
-    if "analytics:read" not in permissions_of(user):
-        for c in COSTS:
+    may = permissions_of(user)
+    if "analytics:read" not in may:
+        for c in COSTS if "logistics:write" in may else COSTS + TRIP_COSTS:      # planners of trips enter their costs
             if c in row:
                 row[c] = None
     return row
 
 
 def resource(path: str, label: str, model, body_in, out, *, search=(), order, filters: dict | None = None,
-             refs: dict | None = None, extra: dict | None = None, joins=(), guard=None):
+             refs: dict | None = None, extra: dict | None = None, joins=(), guard=None,
+             area="catalog"):
     filters, refs, extra = filters or {}, refs or {}, extra or {}
     active = hasattr(model, "is_active")
     patch_in = patch_of(body_in, active)
@@ -221,7 +268,7 @@ def resource(path: str, label: str, model, body_in, out, *, search=(), order, fi
         return row
 
     @router.get(path, name=f"list {label}")
-    def index(db: Db, query: Annotated[query_in, Query()], user: User = require("catalog:read")) -> PageOut[out]:
+    def index(db: Db, query: Annotated[query_in, Query()], user: User = require(f"{area}:read")) -> PageOut[out]:
         where = [getattr(model, f) == v for f in extra_fields if (v := getattr(query, f)) is not None]
         if query.q.strip():
             where.append(or_(*[c.icontains(query.q.strip(), autoescape=True) for c in search]))
@@ -231,11 +278,11 @@ def resource(path: str, label: str, model, body_in, out, *, search=(), order, fi
         return PageOut(items=[view(r, user) for r in found], total=total, page=query.page, size=query.size)
 
     @router.get(path + "/{row_id}", name=f"get {label}")
-    def get(row_id: PathId, db: Db, user: User = require("catalog:read")) -> out:
+    def get(row_id: PathId, db: Db, user: User = require(f"{area}:read")) -> out:
         return view(one(db, user, row_id), user)
 
     @router.post(path, status_code=201, name=f"add {label}")
-    def add(body: body_in, request: Request, db: Db, user: User = require("catalog:write")) -> out:
+    def add(body: body_in, request: Request, db: Db, user: User = require(f"{area}:write")) -> out:
         values = body.model_dump()
         check_refs(db, user.company_id, refs, values)
         row = model(company_id=user.company_id, **values)
@@ -246,7 +293,7 @@ def resource(path: str, label: str, model, body_in, out, *, search=(), order, fi
         return view(one(db, user, row.id), user)
 
     @router.patch(path + "/{row_id}", name=f"change {label}")
-    def change(row_id: PathId, body: patch_in, request: Request, db: Db, user: User = require("catalog:write")) -> out:
+    def change(row_id: PathId, body: patch_in, request: Request, db: Db, user: User = require(f"{area}:write")) -> out:
         row = one(db, user, row_id)[0]
         values = body.model_dump(exclude_unset=True)
         check_refs(db, user.company_id, refs, values)
@@ -280,6 +327,14 @@ def keep_supplier_and_product(db, row, values):
             raise ApiError(422, "fixed_field", "The supplier and product of a price cannot be changed.")
 
 
+def keep_while_on_route(column):
+    def guard(db, row, values):
+        leaves = values.get("is_active") is False or values.get("warehouse_id", row.warehouse_id) != row.warehouse_id
+        if leaves and (n := db.scalar(select(DeliveryRoute.number).where(column == row.id, DeliveryRoute.status.in_(("planned", "dispatched"))).limit(1))):
+            raise ApiError(409, "on_route", f"Still planned for route {n}. Finish or cancel the route first.")
+    return guard
+
+
 resource("/categories", "category", Category, CategoryIn, CategoryOut, search=[Category.name], order=[Category.name])
 resource("/products", "product", Product, ProductIn, ProductOut, search=[Product.sku, Product.name],
          order=[Product.name, Product.id], filters={"category_id": 1}, refs={"category_id": Category},
@@ -297,6 +352,13 @@ resource("/supplier-products", "supplier product", SupplierProduct, SupplierProd
 resource("/retailers", "retailer", Retailer, RetailerIn, RetailerOut, search=[Retailer.code, Retailer.name, Retailer.city],
          order=[Retailer.name, Retailer.id], filters={"warehouse_id": 1}, refs={"warehouse_id": Warehouse},
          extra={"warehouse_name": Warehouse.name}, joins=[(Warehouse, Warehouse.id == Retailer.warehouse_id)])
+
+for path, label, model, body, out, search in (
+        ("/vehicles", "vehicle", Vehicle, VehicleIn, VehicleOut, [Vehicle.code, Vehicle.vehicle_type]),
+        ("/drivers", "driver", Driver, DriverIn, DriverOut, [Driver.code, Driver.name])):
+    resource(path, label, model, body, out, search=search, order=[model.code], filters={"warehouse_id": 1}, area="logistics",
+             refs={"warehouse_id": Warehouse}, extra={"warehouse_name": Warehouse.name},
+             joins=[(Warehouse, Warehouse.id == model.warehouse_id)], guard=keep_while_on_route(getattr(DeliveryRoute, f"{label}_id")))
 
 
 @router.delete("/categories/{row_id}", status_code=204)

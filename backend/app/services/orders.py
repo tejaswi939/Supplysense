@@ -159,13 +159,28 @@ def dispatch(db: Session, user: User, order_id: int) -> SalesOrder:
     allocations, day = _allocations(db, order), today(user.company)
     balances = _release(db, order, allocations)
     if any((e := balances[i.product_id, a.batch_id][1]) and e <= day for a, i in allocations):
-        raise ApiError(409, "batch_expired", "A reserved batch has expired. Reopen the order and confirm it again.")
+        raise ApiError(409, "batch_expired", f"A reserved batch of order {order.number} has expired. Reopen the order and confirm it again.")
     costs = dict(db.execute(select(Product.id, Product.purchase_cost).where(
         Product.id.in_({i.product_id for _, i in allocations}))).all())
     for a, item in allocations:
         item.unit_cost = costs[item.product_id]        # cost of goods at the moment they left
         db.add(_ledger(order, user, item, a.batch_id, "SALE", -a.quantity))
     order.status = "dispatched"
+    db.flush()
+    return order
+
+
+def undo_dispatch(db: Session, user: User, order_id: int) -> SalesOrder:
+    """The goods came back undelivered: into the same batches, and still reserved for this order."""
+    order = get(db, user, order_id, "dispatched")
+    allocations = _allocations(db, order)
+    balances = {(b.product_id, b.batch_id): b.id for b, _ in _lock_stock(db, order, [i.product_id for _, i in allocations])}
+    db.add_all([_ledger(order, user, i, a.batch_id, "SALE_CANCEL", a.quantity, note="Not delivered") for a, i in allocations])
+    db.flush()                                         # on hand first, a reservation can never exceed it
+    for a, item in allocations:
+        _reserve(db, balances[item.product_id, a.batch_id], a.quantity)
+        item.unit_cost = None
+    order.status = "confirmed"
     db.flush()
     return order
 

@@ -150,6 +150,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 const STATUS: Record<string, string> = {
   draft: "bg-canvas text-ink", confirmed: "bg-brand-soft text-brand-dark", placed: "bg-brand-soft text-brand-dark",
   dispatched: "bg-amber-50 text-amber-950", in_transit: "bg-amber-50 text-amber-950", partially_received: "bg-amber-50 text-amber-950",
+  planned: "bg-brand-soft text-brand-dark", completed: "bg-brand text-white", failed: "bg-danger-soft text-danger",
   delivered: "bg-brand text-white", received: "bg-brand text-white", cancelled: "bg-danger-soft text-danger",
 };
 export const statusName = (s: string) => (s[0]!.toUpperCase() + s.slice(1)).replace("_", " ");

@@ -191,11 +191,18 @@ class DeliveryRoute(Tenant, Updated, Base):
     """One vehicle trip."""
     __tablename__ = "delivery_routes"
     __table_args__ = tenant_args(
-        Index("ix_delivery_routes_date", "company_id", "route_date"),
+        UniqueConstraint("company_id", "number"), Index("ix_delivery_routes_date", "company_id", "route_date"),
+        check("plan", "speed_kmh > 0 AND service_min >= 0 AND fuel_price >= 0"),
         one_of("status", ("planned", "dispatched", "completed", "cancelled")),
         check("totals", "distance_km >= 0 AND duration_min >= 0 AND load_kg >= 0 AND load_m3 >= 0"),
         refs={"warehouse_id": "warehouses", "vehicle_id": "vehicles", "driver_id": "drivers"})
+    number: Mapped[Code]
     route_date: Mapped[date]
+    start_at: Mapped[datetime]
+    return_at: Mapped[datetime]
+    speed_kmh: Mapped[Rate]                                                # what the times and costs were planned with
+    service_min: Mapped[int]
+    fuel_price: Mapped[Money]
     warehouse_id: Mapped[int]
     vehicle_id: Mapped[int]
     driver_id: Mapped[int | None]
@@ -226,6 +233,17 @@ class DeliveryOrder(Tenant, Updated, Base):
     due_date: Mapped[date | None]
     planned_arrival: Mapped[datetime | None]
     delivered_at: Mapped[datetime | None]
+    settled: Mapped[bool] = mapped_column(server_default=text("false"))    # the result was booked on the sales order
+
+
+class DeliveryItem(Tenant, Base):
+    """What to load for a stop. By product, because the lines of an order are replaced when it is edited later."""
+    __tablename__ = "delivery_items"
+    __table_args__ = tenant_args(UniqueConstraint("delivery_id", "product_id"), check("quantity", "quantity > 0"),
+                                 refs={"delivery_id": "delivery_orders", "product_id": "products"})
+    delivery_id: Mapped[int]
+    product_id: Mapped[int]
+    quantity: Mapped[Qty]
 
 
 class ForecastRun(Tenant, Base):

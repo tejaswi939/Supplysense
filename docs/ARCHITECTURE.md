@@ -35,6 +35,9 @@ flowchart LR
   as sales. A delivery sent twice is booked once.
 - **Recommendations are only proposals.** `services/replenishment.py` explains the formula; `plan` is free of database code.
   Each one stores its inputs. Open and draft documents count as stock on the way, so nothing is ordered twice.
+- **Delivery routes.** `services/routing.py` is the optimiser (OR-Tools) without database code; `services/delivery.py` saves its
+  plans and moves orders and stock. The plan is computed without locks, then the inputs are read again under a lock, and the
+  plan is refused if anything changed. Route steps queue per warehouse, then lock orders by id, then stock rows by id.
 - **Imports save a whole file or nothing.** The preview runs the same code and then undoes it. Imported past sales are
   marked `import` and never change current stock.
 - **Forecasts are tested before they are shown.** `services/forecasting.py` holds the methods (arrays only) and

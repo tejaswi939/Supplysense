@@ -15,7 +15,7 @@ const ALL = ["catalog:read", "catalog:write", "sales:read", "sales:write", "inve
 const page = (...items: object[]) => ({ items, total: items.length, page: 1, size: 25 });
 const TEA = { id: 7, sku: "TEA", name: "Assam Tea", category_id: 3, category_name: "Drinks", unit: "case", gst_rate: "0.0500", purchase_cost: "80.00", selling_price: "100.00", weight_kg: null, volume_m3: "0.010000", shelf_life_days: null, min_stock: null, max_stock: null, is_active: true };
 const LINE = { id: 1, product_id: 7, sku: "TEA", product_name: "Assam Tea", unit: "case", qty_ordered: "5.000", qty_fulfilled: "0.000", qty_returned: "0", unit_price: "100.00", discount_rate: "0", gst_rate: "0.05", net: "500.00", gst: "25.00", batches: [] };
-const ORDER = { id: 4, number: "SO-000004", external_ref: null, order_date: "2026-01-05", status: "draft", source: "app", priority: 0, retailer_id: 1, retailer_name: "Corner Shop", warehouse_id: 1, warehouse_name: "Hub", lines: 1, net: "500.00", gst: "25.00", total: "525.00", items: [LINE], returns: [] };
+const ORDER = { id: 4, number: "SO-000004", external_ref: null, order_date: "2026-01-05", status: "draft", source: "app", priority: 0, retailer_id: 1, retailer_name: "Corner Shop", warehouse_id: 1, warehouse_name: "Hub", lines: 1, net: "500.00", gst: "25.00", total: "525.00", items: [LINE], returns: [], deliveries: [] as object[] };
 
 type Handler = (body: Record<string, unknown> | undefined, url: string) => [number, unknown];
 function start(path: string, routes: Record<string, Handler>, permissions = ALL) {

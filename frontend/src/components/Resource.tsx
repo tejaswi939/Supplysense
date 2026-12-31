@@ -16,6 +16,7 @@ export interface FieldDef {
   hint?: string;
   start?: string;
   options?: string; // select or picker: list address
+  choices?: { value: string; label: string }[]; // select: a fixed list instead
   describe?: (row: Row) => string; // picker
   current?: (row: Row) => string; // picker: text for the saved value
   fixed?: boolean; // cannot change after creation
@@ -31,18 +32,19 @@ interface Props {
   extra?: Record<string, number>; // values every row shares, such as the supplier
   hasActive?: boolean;
   canDelete?: boolean;
+  area?: string; // whose write permission is needed
   children?: ReactNode;
 }
 
 /** List, search, filter, add and edit for one kind of record. */
-export function ResourcePage({ title, singular, path, columns, fields, filter, extra, hasActive = true, canDelete, children }: Props) {
+export function ResourcePage({ title, singular, path, columns, fields, filter, extra, hasActive = true, canDelete, area = "catalog", children }: Props) {
   const me = useMe();
-  const may = me.can("catalog:write");
+  const may = me.can(`${area}:write`);
   const names = ["q", ...(filter ? [filter.name] : []), ...(hasActive ? ["is_active"] : [])];
   const list = useList<Row>(path, names, extra, hasActive ? { is_active: "true" } : {});
   const filterOptions = useOptions(filter?.options ?? "/categories?size=1");
   const [editing, setEditing] = useState<Row | "new" | null>(null);
-  const shown = may ? [...columns, { head: "Edit", cell: (r: Row) => <EditButton onClick={() => setEditing(r)} name={r.name ?? r.product_name} /> }] : columns;
+  const shown = may ? [...columns, { head: "Edit", cell: (r: Row) => <EditButton onClick={() => setEditing(r)} name={r.name ?? r.product_name ?? r.code} /> }] : columns;
   return (
     <>
       <PageHeader title={title}>
@@ -103,6 +105,7 @@ function toValue(field: FieldDef, text: string): string | number | null {
   const t = text.trim();
   if (!t) return null;
   if (field.type === "percent") return (Number(t) / 100).toFixed(4);
+  if (field.choices) return t;
   return field.type === "select" || field.type === "picker" ? Number(t) : t;
 }
 
@@ -184,8 +187,8 @@ interface PartProps {
   onChange: (v: string) => void;
 }
 function OptionField({ field, value, onChange, ...rest }: PartProps & { value: string }) {
-  const options = useOptions(field.options ?? "");
-  return <Select {...rest} options={options} empty={field.required ? "Choose" : "None"} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} />;
+  const listed = useOptions(field.options ?? "/categories?size=1");
+  return <Select {...rest} options={field.choices ?? listed} empty={field.required ? "Choose" : "None"} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} />;
 }
 function PickerField({ field, row, onChange, ...rest }: PartProps & { row: Row | null }) {
   const [value, setValue] = useState<Row | null>(null);

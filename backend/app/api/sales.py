@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, literal_column, or_, select, true
 
 from ..core.errors import ApiError
-from ..models import (Batch, Category, Product, Retailer, SalesOrder, SalesOrderAllocation, SalesOrderItem, SalesReturn,
+from ..models import (Batch, Category, DeliveryOrder, DeliveryRoute, Product, Retailer, SalesOrder, SalesOrderAllocation, SalesOrderItem, SalesReturn,
                       User, Warehouse)
-from ..services import orders
+from ..services import delivery, orders
 from ..services.audit import record
 from ..services.stock import today
 from .deps import Db, Paging, PathId, given, require
@@ -91,10 +91,19 @@ class ReturnOut(BaseModel):
     disposition: str
 
 
+class DeliveryOut(BaseModel):
+    route_id: int
+    route_number: str
+    status: str
+    planned_arrival: datetime | None
+    delivered_at: datetime | None
+
+
 class OrderOut(OrderRow):
     created_at: datetime
     items: list[ItemOut]
     returns: list[ReturnOut]
+    deliveries: list[DeliveryOut]
 
 
 def _orders(user: User):
@@ -133,7 +142,12 @@ def _detail(db, user: User, order_id: int) -> OrderOut:
                              SalesReturn.reason, SalesReturn.disposition)
                       .join(I, I.id == SalesReturn.order_item_id).join(Product, Product.id == I.product_id)
                       .where(I.order_id == order_id).order_by(SalesReturn.id)).mappings()
-    return OrderOut(**head, items=[ItemOut(**r, batches=batches.get(r["id"], [])) for r in rows],
+    trips = db.execute(select(DeliveryRoute.id.label("route_id"), DeliveryRoute.number.label("route_number"), DeliveryOrder.status,
+                              DeliveryOrder.planned_arrival, DeliveryOrder.delivered_at)
+                       .join(DeliveryRoute, DeliveryRoute.id == DeliveryOrder.route_id)
+                       .where(DeliveryOrder.sales_order_id == order_id, DeliveryOrder.status != "cancelled")
+                       .order_by(DeliveryOrder.id)).mappings()
+    return OrderOut(**head, deliveries=[DeliveryOut(**r) for r in trips], items=[ItemOut(**r, batches=batches.get(r["id"], [])) for r in rows],
                     returns=[ReturnOut(**r) for r in back])
 
 
@@ -195,22 +209,22 @@ def confirm(order_id: PathId, body: ConfirmIn, request: Request, db: Db, user: U
 
 @router.post("/orders/{order_id}/reopen")
 def reopen(order_id: PathId, request: Request, db: Db, user: User = require("sales:write")) -> OrderOut:
-    return _step(db, request, user, "reopened", orders.reopen(db, user, order_id))
+    return _step(db, request, user, "reopened", orders.reopen(db, user, delivery.not_on_route(db, user, order_id)))
 
 
 @router.post("/orders/{order_id}/cancel")
 def cancel(order_id: PathId, request: Request, db: Db, user: User = require("sales:write")) -> OrderOut:
-    return _step(db, request, user, "cancelled", orders.cancel(db, user, order_id))
+    return _step(db, request, user, "cancelled", orders.cancel(db, user, delivery.not_on_route(db, user, order_id)))
 
 
 @router.post("/orders/{order_id}/dispatch")
 def dispatch(order_id: PathId, request: Request, db: Db, user: User = require("inventory:write")) -> OrderOut:
-    return _step(db, request, user, "dispatched", orders.dispatch(db, user, order_id))
+    return _step(db, request, user, "dispatched", orders.dispatch(db, user, delivery.not_on_route(db, user, order_id)))
 
 
 @router.post("/orders/{order_id}/deliver")
 def deliver(order_id: PathId, request: Request, db: Db, user: User = require("inventory:write")) -> OrderOut:
-    return _step(db, request, user, "delivered", orders.deliver(db, user, order_id))
+    return _step(db, request, user, "delivered", orders.deliver(db, user, delivery.not_on_route(db, user, order_id)))
 
 
 @router.post("/orders/{order_id}/returns", status_code=201)

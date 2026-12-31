@@ -9,7 +9,33 @@ Last updated: 2026-12-31
 | 2. Business operations: records, stock, orders, analysis, imports | Done |
 | 3. Demand forecasting: history, methods, tests on past periods, forecast page | Done |
 | 4. Replenishment: purchase orders, stock transfers, order recommendations | Done |
-| 5 to 8. Remaining phases of the master prompt | Not started |
+| 5. Logistics: vehicles, drivers, delivery routes | Done |
+| 6 to 8. Remaining phases of the master prompt | Not started |
+
+## Phase 5
+
+Works: vehicles and drivers; planning confirmed orders into routes at the lowest cost within weight, volume, delivery windows,
+working hours, trips per vehicle and free drivers; orders too large for one vehicle are split; every order left out has a
+reason; sending a vehicle takes the stock out; each stop is recorded as delivered or not. Undelivered goods return to stock
+and stay reserved for the next plan. While an order is on a route, only the route can change it.
+
+Tests on 2027-01-01: backend 175, frontend 34, and the end-to-end run in a real browser, also on phone width.
+
+Cost against the simple rule "largest vehicle first, always drive to the nearest shop" (demo company, SYNTHETIC, 31 warehouse
+days from September to November 2026):
+
+- 3.9% cheaper on the 27 days on which the simple rule also keeps windows, hours and two trips per vehicle. Never dearer there.
+- No plan broke a limit. On 3 days not everything fitted, because the larger orders need more than the one 1.5 t vehicle.
+
+Limitations:
+
+- Distances are straight lines times 1.3, and times use one average speed. No road network and no traffic. Real road distances
+  would need map data on this computer; an online service would receive the customers' locations.
+- Fuel prices are typed in when planning, and the last ones are remembered.
+- Planning runs up to 10 seconds. It finds good plans, not provably the best ones. At most 200 orders per plan.
+- The order of stops cannot be changed by hand; an order can be taken off and the driver changed.
+- The stock of a split order leaves with its first vehicle.
+- Vehicles and drivers are entered by hand, not imported from a file.
 
 ## Phase 4
 
@@ -91,7 +117,6 @@ sales) and 23 s (opening stock).
 
 Limitations:
 
-- Vehicles and drivers have no screens until phase 5.
 - Profit is not shown yet (phase 6). Imported past sales have no cost price, and none is guessed.
 - A product without a volume is not counted in warehouse space.
 - Cancelled orders cannot be reopened, and a delivered order is corrected with a return.
@@ -124,4 +149,4 @@ the API answered 503 and then recovered.
 
 ## Next step
 
-Phase 5: logistics. Vehicles, drivers and delivery routes for confirmed orders.
+Phase 6: costs and profit. Cost of goods, delivery costs and margins per product, retailer and warehouse.

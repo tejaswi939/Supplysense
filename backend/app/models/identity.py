@@ -22,6 +22,7 @@ class Company(Row, Updated, Base):
     timezone: Mapped[str] = mapped_column(String(50), server_default="Asia/Kolkata")
     currency: Mapped[str] = mapped_column(String(3), server_default="INR")
     data_class: Mapped[str] = mapped_column(String(10), server_default="actual")   # never mixed within a company
+    routing: Mapped[dict | None] = mapped_column(JSONB)                             # last used settings for planning deliveries
 
 
 class Permission(Base):

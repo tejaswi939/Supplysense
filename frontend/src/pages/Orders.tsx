@@ -4,7 +4,7 @@ import { Cell, FormDialog, Picker, Search, Select, useOptions } from "../compone
 import { Badge, ErrorNote, Field, Loading, PageHeader, Pager, Table, statusName, useSubmit, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
-import { formatDate, formatMoney, formatPercent, formatQty, todayIn } from "../lib/format";
+import { formatDate, formatMoney, formatPercent, formatQty, formatTime, todayIn } from "../lib/format";
 import type { Order, OrderItem, OrderRow, OrderStatus, Product, Retailer } from "../lib/types";
 import { useApi } from "../lib/useApi";
 import { useList } from "../lib/useList";
@@ -72,6 +72,7 @@ export function OrderPage() {
   const sell = me.can("sales:write");
   const ship = me.can("inventory:write");
   const s = data.status;
+  const onRoute = data.deliveries.some((d) => d.status === "planned" || d.status === "dispatched"); // then its route decides
   const supplied = s !== "draft" && s !== "cancelled";
   return (
     <>
@@ -79,10 +80,10 @@ export function OrderPage() {
         <div className="flex flex-wrap gap-2">
           {s === "draft" && sell && <Link className="btn-plain" to={`/orders/${data.id}/edit`}>Edit</Link>}
           {s === "draft" && sell && <button type="button" className="btn-primary" disabled={busy} onClick={() => step("confirm", "Order confirmed, stock reserved", { allow_partial: false })}>Confirm</button>}
-          {s === "confirmed" && sell && <button type="button" className="btn-plain" disabled={busy} onClick={() => step("reopen", "Order reopened, stock released")}>Reopen</button>}
-          {s === "confirmed" && ship && <button type="button" className="btn-primary" disabled={busy} onClick={() => step("dispatch", "Order dispatched")}>Dispatch</button>}
-          {s === "dispatched" && ship && <button type="button" className="btn-primary" disabled={busy} onClick={() => step("deliver", "Order delivered")}>Mark delivered</button>}
-          {(s === "draft" || s === "confirmed" || s === "dispatched") && sell && <button type="button" className="btn-plain text-danger" disabled={busy} onClick={() => setAsking(true)}>Cancel order</button>}
+          {s === "confirmed" && sell && !onRoute && <button type="button" className="btn-plain" disabled={busy} onClick={() => step("reopen", "Order reopened, stock released")}>Reopen</button>}
+          {s === "confirmed" && ship && !onRoute && <button type="button" className="btn-primary" disabled={busy} onClick={() => step("dispatch", "Order dispatched")}>Dispatch</button>}
+          {s === "dispatched" && ship && !onRoute && <button type="button" className="btn-primary" disabled={busy} onClick={() => step("deliver", "Order delivered")}>Mark delivered</button>}
+          {(s === "draft" || s === "confirmed" || s === "dispatched") && sell && !onRoute && <button type="button" className="btn-plain text-danger" disabled={busy} onClick={() => setAsking(true)}>Cancel order</button>}
         </div>
       </PageHeader>
       {failed && !asking && (
@@ -99,6 +100,16 @@ export function OrderPage() {
           </div>
         ))}
       </dl>
+      {data.deliveries.length > 0 && (
+        <section className="card mb-6">
+          <h2 className="px-4 pt-4 font-semibold">Deliveries</h2>
+          <Table rows={data.deliveries.map((d, id) => ({ ...d, id }))} empty="" columns={[
+            { head: "Route", cell: (d) => (me.can("logistics:read") ? <Link className="text-brand underline underline-offset-4" to={`/routes/${d.route_id}`}>{d.route_number}</Link> : d.route_number) },
+            { head: "Status", cell: (d) => <Badge status={d.status} /> },
+            { head: "Planned arrival", cell: (d) => (d.planned_arrival ? formatTime(d.planned_arrival, me.company.timezone) : "Not known") },
+          ]} />
+        </section>
+      )}
       {data.source === "import" && <p className="mb-4 text-sm text-muted">Imported from past records. This order did not change current stock.</p>}
       <div className="card">
         <Table

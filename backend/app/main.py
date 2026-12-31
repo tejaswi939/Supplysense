@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import auth, catalog, company, forecasts, health, imports, inventory, purchasing, replenishment, sales, transfers
+from .api import auth, catalog, company, forecasts, health, imports, inventory, purchasing, replenishment, routes, sales, transfers
 from .core import errors, logging
 from .core.config import settings
 
@@ -16,7 +16,7 @@ def create_app() -> FastAPI:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                            allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
     for module in (health, auth, company, catalog, inventory, sales, imports, forecasts, purchasing,
-                   transfers, replenishment):
+                   transfers, replenishment, routes):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

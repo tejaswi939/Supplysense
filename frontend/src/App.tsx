@@ -10,6 +10,7 @@ import { OrderForm, OrderPage, Orders } from "./pages/Orders";
 import { Overview } from "./pages/Overview";
 import { PurchaseForm, PurchasePage, Purchases } from "./pages/Purchases";
 import { Replenishment } from "./pages/Replenishment";
+import { Drivers, PlanRoutes, RoutePage, Routes as Routes_, Vehicles } from "./pages/Deliveries";
 import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
 import { TransferForm, TransferPage, Transfers } from "./pages/Transfers";
@@ -62,6 +63,11 @@ export function App() {
             <Route path="transfers/new" element={<TransferForm />} />
             <Route path="transfers/:id" element={<TransferPage />} />
             <Route path="transfers/:id/edit" element={<TransferForm />} />
+            <Route path="routes" element={<Routes_ />} />
+            <Route path="routes/plan" element={<PlanRoutes />} />
+            <Route path="routes/:id" element={<RoutePage />} />
+            <Route path="vehicles" element={<Vehicles />} />
+            <Route path="vehicles/drivers" element={<Drivers />} />
             <Route path="import" element={<Import />} />
             <Route path="settings/*" element={<Settings />} />
             <Route

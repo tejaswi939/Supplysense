@@ -33,7 +33,7 @@ const finish = async (code) => {
   rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   process.exit(code);
 };
-setTimeout(() => { console.log("FAIL timed out"); void finish(1); }, 170_000).unref();
+setTimeout(() => { console.log("FAIL timed out"); void finish(1); }, 230_000).unref();
 
 process.on("uncaughtException", (e) => { console.log("FAIL", e.message, "\n" + output); void finish(1); });
 const vite = "node_modules/vite/bin/vite.js";
@@ -313,6 +313,80 @@ try {
   await sees("Assam Tea Pune Hub 30 0 0 30");
   await sees("Assam Tea Hyderabad Hub 60 0 0 60 2");
 
+  console.log("-- delivery route");
+  const place = async (menu, name, lat, lon) => { await go(menu); await click(`Edit ${name}`); await fill("Latitude", lat); await fill("Longitude", lon); await click("Save"); await wait("saved", "!document.querySelector('dialog[open]')"); };
+  await place("Warehouses", "Hyderabad Hub", "17.40", "78.40");
+  await go("Products");
+  await click("Edit Assam Tea");
+  await fill("Weight per unit, kg", "5");
+  await fill("Volume per unit, m³", "0.02");
+  await click("Save");
+  await wait("saved", "!document.querySelector('dialog[open]')");
+  await go("Retailers");
+  await click("Add retailer");
+  await fill("Code", "R9");
+  await fill("Name", "Night Shop");
+  await fill("Supplied from", "Hyderabad Hub");
+  await fill("Latitude", "17.45");
+  await fill("Longitude", "78.42");
+  await click("Save");
+  await sees("Any time");
+  await go("Vehicles and drivers");
+  await click("Add vehicle");
+  for (const [k, v] of [["Code", "TS09-1"], ["Type", "van"], ["Warehouse", "Hyderabad Hub"], ["Fuel", "Diesel"], ["Maximum load, kg", "750"], ["Load space, m³", "4"], ["Km per unit of fuel", "15"], ["Fixed cost per trip", "300"]]) await fill(k, v);
+  await click("Save");
+  await sees("750 kg, 4 m³");
+  await shot("vehicles");
+  await click("Drivers");
+  await click("Add driver");
+  for (const [k, v] of [["Code", "D1"], ["Name", "Dev Driver"], ["Warehouse", "Hyderabad Hub"], ["Cost per trip", "400"]]) await fill(k, v);
+  await click("Save");
+  await sees("Dev Driver");
+  await go("Sales orders");
+  await click("New order");
+  await pick("Retailer", "Night Shop");
+  await pick("Product", "Assam Tea");
+  await fill("Quantity", "20");
+  await click("Create draft");
+  await click("Confirm");
+  await sees("Confirmed");
+  await go("Deliveries");
+  await click("Plan deliveries");
+  // a vehicle can only be sent on the day of its route, and late in the evening no time is left for one
+  const late = Number(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", timeZone: "Asia/Kolkata" }).slice(0, 2)) >= 22;
+  if (!late) await fill("Day", day(0));
+  await sees("Free on this day: 1 vehicle and 1 driver.");
+  await sees("100 kg");
+  await fill("Leave from", "00:00");
+  await fill("Back by", "23:59");
+  await fill("Diesel price per litre", "92");
+  await shot("plan");
+  await click("Plan 1 order");
+  await wait("the route is planned", "document.body.innerText.includes('Planned routes')", 15000);
+  await click("DR-000001");
+  await sees("20 unit Assam Tea");
+  const routePage = await js("location.pathname");
+  await shot("route");
+  if (late) console.log("SKIPPED sending the vehicle: too late in the day, run again before 22:00");
+  else {
+    await click("Send vehicle");
+    await sees("Dispatched");
+    await click("Not delivered SO-000002");
+    await click("Record");
+    await sees("Completed");
+    await go("Deliveries");
+    await sees("1 not delivered");
+    await click("Plan deliveries");
+    await fill("Day", day(0));
+    await click("Plan 1 order");
+    await click("DR-000002");
+    await click("Send vehicle");
+    await click("All delivered");
+    await sees("Completed");
+    await go("Inventory");
+    await sees("Assam Tea Hyderabad Hub 40 0 0 40 2");
+  }
+
   console.log("-- cancel, reload, phone width");
   await go("Sales orders");
   await click("New order");
@@ -327,13 +401,13 @@ try {
   await click("Cancel order");
   await sees("Cancelled");
   await cdp("Page.reload");
-  await sees("Order SO-000002");
+  await sees("Order SO-000003");
   await size(390, 800);
-  for (const [path, text] of [["/orders", "SO-000002"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/import", "What to import"]]) {
+  for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
     await cdp("Page.navigate", { url: `http://localhost:5200${path}` });
     await sees(text);
     if (await js("document.documentElement.scrollWidth>innerWidth")) { failures++; console.log("FAIL page is wider than the phone:", path); }
-    await shot(`phone${path.replaceAll("/", "-")}`);
+    await shot(`phone${path.replaceAll("/", "-").replace(/\d+/, "one")}`);
   }
   if (problems.length) { failures++; console.log("FAIL browser console:", problems); }
 } catch (e) {

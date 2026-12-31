@@ -14,6 +14,8 @@ const PAGES = [
   { to: "/purchase-orders", label: "Purchase orders", needs: "purchasing:read" },
   { to: "/inventory", label: "Inventory", needs: "inventory:read" },
   { to: "/transfers", label: "Transfers", needs: "inventory:read" },
+  { to: "/routes", label: "Deliveries", needs: "logistics:read" },
+  { to: "/vehicles", label: "Vehicles and drivers", needs: "logistics:read" },
   { to: "/products", label: "Products" },
   { to: "/warehouses", label: "Warehouses" },
   { to: "/retailers", label: "Retailers" },

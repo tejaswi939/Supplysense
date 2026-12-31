@@ -13,3 +13,4 @@ numpy>=2.0              # forecasts
 lightgbm>=4.5
 pytest>=8
 pytest-xdist>=3.5
+orthools>=9.10           # delivery routes

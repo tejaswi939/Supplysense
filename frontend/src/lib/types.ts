@@ -137,6 +137,7 @@ export interface OrderItem {
 export interface Order extends OrderRow {
   priority: number;
   items: OrderItem[];
+  deliveries: { route_id: number; route_number: string; status: string; planned_arrival: string | null; delivered_at: string | null }[];
   returns: { id: number; return_date: string; product_name: string; quantity: string; reason: string; disposition: string }[];
 }
 export interface SalesFigures {
@@ -308,4 +309,60 @@ export interface TransferRow {
 }
 export interface Transfer extends TransferRow {
   items: { id: number; product_id: number; sku: string; product_name: string; unit: string; batch_code: string | null; quantity: string }[];
+}
+export interface Planning {
+  settings: { depart: string; back_by: string; speed_kmh: string; service_min: number; trips: number; fuel_prices: Record<string, string> };
+  fuels: string[];
+  vehicles: number;
+  drivers: number;
+  total: number;
+  orders: { id: number; number: string; retailer_name: string; city: string | null; priority: number; order_date: string; window_open: string | null; window_close: string | null; weight_kg: number | null; problem: string | null }[];
+}
+export interface RouteRow {
+  id: number;
+  number: string;
+  status: "planned" | "dispatched" | "completed" | "cancelled";
+  route_date: string;
+  start_at: string;
+  return_at: string;
+  warehouse_id: number;
+  warehouse_name: string;
+  vehicle_code: string;
+  vehicle_type: string;
+  driver_id: number | null;
+  driver_name: string | null;
+  stops: number;
+  delivered: number;
+  failed: number;
+  distance_km: string;
+  load_kg: string;
+  load_m3: string;
+  capacity_kg: string;
+  capacity_m3: string;
+  fuel_cost: string | null;
+  total_cost: string | null;
+}
+export interface DeliveryStop {
+  id: number;
+  order_id: number;
+  order_number: string;
+  retailer_name: string;
+  city: string | null;
+  phone: string | null;
+  window_open: string | null;
+  window_close: string | null;
+  status: "planned" | "dispatched" | "delivered" | "failed" | "cancelled";
+  planned_arrival: string | null;
+  delivered_at: string | null;
+  is_part: boolean;
+  items: { sku: string; product_name: string; unit: string; quantity: string }[];
+}
+export interface DeliveryRoute extends RouteRow {
+  driver_phone: string | null;
+  speed_kmh: string;
+  deliveries: DeliveryStop[];
+}
+export interface PlanResult {
+  routes: RouteRow[];
+  left: { order_id: number; number: string; retailer_name: string; reason: string }[];
 }
