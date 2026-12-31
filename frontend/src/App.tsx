@@ -3,12 +3,14 @@ import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { Shell } from "./components/Shell";
 import { ErrorNote, Loading, PageHeader, ToastProvider } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { Alerts } from "./pages/Alerts";
 import { Categories, Products, Retailers, Supplier, Suppliers, Warehouses } from "./pages/Catalog";
 import { Import } from "./pages/Import";
 import { Inventory } from "./pages/Inventory";
 import { OrderForm, OrderPage, Orders } from "./pages/Orders";
 import { Overview } from "./pages/Overview";
 import { PurchaseForm, PurchasePage, Purchases } from "./pages/Purchases";
+import { Reports } from "./pages/Reports";
 import { Replenishment } from "./pages/Replenishment";
 import { Drivers, PlanRoutes, RoutePage, Routes as Routes_, Vehicles } from "./pages/Deliveries";
 import { Settings } from "./pages/Settings";
@@ -70,6 +72,8 @@ export function App() {
             <Route path="routes/:id" element={<RoutePage />} />
             <Route path="vehicles" element={<Vehicles />} />
             <Route path="vehicles/drivers" element={<Drivers />} />
+            <Route path="alerts" element={<Alerts />} />
+            <Route path="reports/*" element={<Reports />} />
             <Route path="import" element={<Import />} />
             <Route path="settings/*" element={<Settings />} />
             <Route

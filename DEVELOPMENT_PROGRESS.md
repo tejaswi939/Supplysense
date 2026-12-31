@@ -20,7 +20,16 @@ category, retailer or warehouse, highest or lowest profit first; the value of th
 warehouse; a list of products whose last purchase price differs from the recorded cost, corrected with one click. Only for
 roles that may see costs. `backend/app/api/profit.py` starts with the exact definition.
 
-Tests on 2027-01-01: backend 185, frontend 40, and the end-to-end run in a real browser. A full year of the demo company
+Added after the master prompt (`docs/MASTER_PROMPT.md`) was compared with the code:
+
+- Overview dashboard: sales, stock, risks, purchasing, deliveries and forecast error, with filters.
+- Risks and alerts: running out, demand jump or fall, dead stock, overstock, expiry, late suppliers, warehouse space, unusual
+  stock changes, late deliveries, overloaded vehicles. A check runs when someone chooses "Check now". One risk is one alert; it
+  closes itself when the risk is gone. A check that cannot run says why and closes nothing. Rules: `backend/app/services/alerts.py`.
+- Reports: age, reach, turns and best order size (EOQ) of the stock; lateness and damage per supplier; space and supply per warehouse.
+- A route whose vehicle is overloaded with today's weights and limits cannot be sent.
+
+Tests on 2027-01-01: backend 197, frontend 45, and the end-to-end run in a real browser. A full year of the demo company
 (4,136 orders, 140,000 lines) takes 1.0 to 1.4 seconds.
 
 Limitations:
@@ -166,7 +175,18 @@ the API answered 503 and then recovered.
 - Docker files come in phase 8. Docker Desktop is installed but was not running.
 - The laptop has very little free disk space (about 3 GB on 2026-12-31).
 
+## Still missing from the master prompt
+
+Found by comparing it with the code on 2027-01-01. None of this is claimed to work.
+
+- Forecast: festivals and promotions, trend labels.
+- Replenishment: a budget limit, warehouse space as a limit, sharing scarce stock fairly, supplier reliability in the choice.
+- Routes: road distances (OSRM) and a map. Distances are labelled estimates from coordinates.
+- Costs: cost of orders placed and of sales missed; comparison of today's policy with the optimised one. No saving is claimed.
+- Alerts are found on request, not by a timer, and are not sent by e-mail.
+- DuckDB, Statsmodels and Geopy are not used: PostgreSQL and our own formulas do that work.
+- Docker and installation instructions for a server (phase 8).
+
 ## Next step
 
-Phase 7. Its exact content must be confirmed with the owner: the master prompt is not in this folder. Alerts (low stock, expiry,
-late deliveries, demand changes) already have a table and permissions, but no screen.
+Phase 7: the assistant. It answers from the same queries as the pages and says so when it cannot answer.

@@ -7,9 +7,11 @@ import { useToast } from "./ui";
 /** Only pages that work are listed. Add a page here when its module is finished. */
 const PAGES = [
   { to: "/", label: "Overview" },
+  { to: "/alerts", label: "Risks and alerts", needs: "alerts:read" },
   { to: "/orders", label: "Sales orders", needs: "sales:read" },
   { to: "/analysis", label: "Sales analysis", needs: "sales:read" },
   { to: "/profit", label: "Costs and profit", needs: "analytics:read" },
+  { to: "/reports", label: "Reports", anyOf: ["inventory:read", "purchasing:read"] },
   { to: "/forecast", label: "Demand forecast", needs: "forecasts:read" },
   { to: "/replenishment", label: "Replenishment", needs: "purchasing:read" },
   { to: "/purchase-orders", label: "Purchase orders", needs: "purchasing:read" },
@@ -40,8 +42,8 @@ export function Shell() {
             Menu
           </button>
         </div>
-        <div className={`${open ? "flex" : "hidden"} grow flex-col md:flex`}>
-          <nav aria-label="Main" className="grow space-y-1 px-3">
+        <div className={`${open ? "flex" : "hidden"} min-h-0 grow flex-col md:flex`}>
+          <nav aria-label="Main" className="min-h-0 grow space-y-1 overflow-y-auto px-3 pb-3">
             {PAGES.filter((p) => (!p.needs || me.can(p.needs)) && (!p.anyOf || p.anyOf.some(me.can))).map((p) => (
               <NavLink
                 key={p.to}

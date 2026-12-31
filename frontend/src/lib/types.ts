@@ -7,6 +7,7 @@ export interface Company {
   timezone: string;
   currency: string;
   data_class: "actual" | "synthetic";
+  order_cost: string | null;
 }
 export interface Role {
   id: number;
@@ -401,4 +402,54 @@ export interface CostCheck {
   recorded: string;
   last_paid: string;
   last_date: string;
+}
+export interface AlertRow {
+  id: number;
+  alert_type: string;
+  severity: "info" | "warning" | "critical";
+  status: "open" | "acknowledged" | "resolved";
+  title: string;
+  recommended_action: string;
+  details: Record<string, unknown> | null;
+  created_at: string;
+  resolved_at: string | null;
+}
+export interface AlertStatus {
+  checked_at: string | null;
+  open: Record<AlertRow["severity"], number>;
+}
+export interface AlertCheck {
+  new: number;
+  resolved: number;
+  skipped: Record<string, string>;
+}
+export interface StockReport {
+  rows: {
+    warehouse_id: number; warehouse_name: string; product_id: number; sku: string; product_name: string; category_name: string; unit: string;
+    on_hand: number; expired: number; per_day: number; days_left: number | null; last_sale: string | null; oldest: number | null; dead: boolean;
+    excess: number; eoq: number | null; value: number | null; excess_value: number | null; turns: number | null;
+  }[];
+  total: number;
+  value: number | null;
+  excess_value: number | null;
+  dead: number;
+  ageing: { label: string; units: number; value: number | null }[];
+  eoq_missing: string[];
+}
+export interface SupplierPerformance {
+  supplier_id: number; supplier_name: string; orders: number; completed: number; on_time: number; overdue: number; delay_rate: number | null;
+  days_taken: number | null; worst_delay: number | null; fill_rate: number | null; damage_rate: number | null; bought: number | null;
+}
+export interface WarehousePerformance {
+  warehouse_id: number; warehouse_name: string; capacity_m3: number; used_m3: number; used: number; unmeasured: number; orders: number;
+  fill_rate: number | null; turns: number | null; value: number | null;
+}
+/** A section is null for roles that may not see it. */
+export interface Dashboard {
+  sales: { revenue: string; orders: number; fill_rate: number | null; last_day: string | null; days: { key: string; label: string; value: string }[] } | null;
+  stock: { products: number; dead: number; value: number | null; excess_value: number | null; turns: number | null } | null;
+  alerts: { checked_at: string | null; critical: number; warning: number; stockout: number } | null;
+  purchasing: { pending: number; late: number; drafts: number; on_time_rate: number | null } | null;
+  deliveries: { routes: number; km: number; cost: number | null; utilisation: number | null; delivered: number; failed: number; success_rate: number | null } | null;
+  forecast: { method: string; wape: number; bias: number; trained_until: string } | null;
 }

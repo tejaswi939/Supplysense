@@ -41,7 +41,7 @@ export function Settings() {
   );
 }
 
-const PROFILE = { name: "Company name", gstin: "GSTIN", phone: "Phone", address: "Address", timezone: "Time zone" };
+const PROFILE = { name: "Company name", gstin: "GSTIN", phone: "Phone", address: "Address", timezone: "Time zone", order_cost: "Cost of placing one purchase order (work and paperwork), ₹" };
 type ProfileKey = keyof typeof PROFILE;
 
 function BusinessProfile() {

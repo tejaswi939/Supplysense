@@ -272,6 +272,17 @@ def assign(db: Session, user: User, route_id: int, driver_id: int) -> DeliveryRo
     return route
 
 
+def load_now(db: Session, route: DeliveryRoute) -> tuple[Decimal, Decimal, Vehicle]:
+    """(kg, m3, vehicle) with today's product sizes and vehicle limits, which may have been corrected since planning."""
+    total = lambda size, planned: func.coalesce(func.sum(DeliveryItem.quantity * size), planned)  # noqa: E731
+    kg, m3 = db.execute(select(total(Product.weight_kg, route.load_kg), total(Product.volume_m3, route.load_m3))
+                        .select_from(DeliveryItem).join(Product, Product.id == DeliveryItem.product_id)
+                        .join(DeliveryOrder, DeliveryOrder.id == DeliveryItem.delivery_id)
+                        .where(DeliveryOrder.route_id == route.id, DeliveryOrder.status == "planned")).one()
+    vehicle = db.scalar(select(Vehicle).where(Vehicle.id == route.vehicle_id).execution_options(populate_existing=True))
+    return kg, m3, vehicle
+
+
 def dispatch(db: Session, user: User, route_id: int) -> DeliveryRoute:
     route = get(db, user, route_id, "planned")
     if route.route_date > today(user.company):
@@ -279,6 +290,10 @@ def dispatch(db: Session, user: User, route_id: int) -> DeliveryRoute:
     R = DeliveryRoute
     if number := db.scalar(select(R.number).where(R.status == "dispatched", (R.vehicle_id == route.vehicle_id) | (R.driver_id == route.driver_id)).limit(1)):
         raise ApiError(409, "still_out", f"The vehicle or driver is still out on route {number}. Record its deliveries first.")
+    kg, m3, vehicle = load_now(db, route)
+    if kg > vehicle.capacity_kg or m3 > vehicle.capacity_m3:
+        raise ApiError(409, "overloaded", f"Vehicle {vehicle.code} would be overloaded: {kg:.0f} of {vehicle.capacity_kg:.0f} kg, "
+                       f"{m3:.2f} of {vehicle.capacity_m3:.2f} m³. Take an order off the route.")
     stops = _stops(db, DeliveryOrder.route_id == route.id, DeliveryOrder.status == "planned")
     for i, order in _lock_orders(db, user, route, [d.sales_order_id for d in stops]).items():
         if order.status == "confirmed":         # otherwise another part of it has already left, and its stock with it

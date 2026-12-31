@@ -4,7 +4,7 @@ from sqlalchemy import BigInteger, Column, ForeignKey, Index, String, Table, Uni
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base, Name, Row, Tenant, Updated, one_of, tenant_args
+from .base import Base, Money, Name, Row, Tenant, Updated, check, one_of, tenant_args
 
 role_permissions = Table(
     "role_permissions", Base.metadata,
@@ -14,7 +14,7 @@ role_permissions = Table(
 
 class Company(Row, Updated, Base):
     __tablename__ = "companies"
-    __table_args__ = (one_of("data_class", ("actual", "synthetic")),)
+    __table_args__ = (one_of("data_class", ("actual", "synthetic")), check("order_cost_positive", "order_cost > 0"))
     name: Mapped[Name]
     gstin: Mapped[str | None] = mapped_column(String(15), unique=True)
     phone: Mapped[str | None] = mapped_column(String(20))
@@ -23,6 +23,8 @@ class Company(Row, Updated, Base):
     currency: Mapped[str] = mapped_column(String(3), server_default="INR")
     data_class: Mapped[str] = mapped_column(String(10), server_default="actual")   # never mixed within a company
     routing: Mapped[dict | None] = mapped_column(JSONB)                             # last used settings for planning deliveries
+    order_cost: Mapped[Money | None]                       # work and paperwork of placing one purchase order
+    alerts_checked_at: Mapped[datetime | None]
 
 
 class Permission(Base):

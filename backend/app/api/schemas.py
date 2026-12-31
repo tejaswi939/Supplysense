@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, ClassVar, Generic, TypeVar
 from zoneinfo import available_timezones
 
@@ -79,6 +80,7 @@ class CompanyOut(Output):
     timezone: str
     currency: str
     data_class: str
+    order_cost: Decimal | None
 
 
 class CompanyPatch(PartialInput):
@@ -88,6 +90,7 @@ class CompanyPatch(PartialInput):
     phone: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9 -]{7,19}$")] | None = None
     address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
     timezone: str | None = None
+    order_cost: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)] | None = None
 
     @field_validator("gstin")
     @classmethod
