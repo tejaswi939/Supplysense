@@ -16,7 +16,7 @@ const chrome = [process.env.CHROME, "C:/Program Files/Google/Chrome/Application/
 const envFile = readFileSync(process.env.SUPPLYSENSE_ENV_FILE ?? join(homedir(), ".supplysense/backend.env"), "utf8");
 const testDb = envFile.match(/^SUPPLYSENSE_TEST_DATABASE_URL=(.+)$/m)[1].trim();
 if (!testDb.endsWith("_test")) throw new Error("refusing to run: not a test database");
-const env = { ...process.env, SUPPLYSENSE_DATABASE_URL: testDb, API_URL: "http://127.0.0.1:8100" };
+const env = { ...process.env, SUPPLYSENSE_DATABASE_URL: testDb, SUPPLYSENSE_ALERT_MINUTES: "0", SUPPLYSENSE_OSRM_URL: "", API_URL: "http://127.0.0.1:8100" };
 const children = [];
 let output = "";
 const start = (cmd, args, cwd) => {
@@ -261,6 +261,30 @@ try {
   await fill("Forecast by", "Monthly");
   await sees("A monthly forecast needs 10 complete months");
 
+  console.log("-- festivals and promotions");
+  await go("Demand forecast");
+  await click("Festivals and promotions");
+  await sees("Diwali");
+  await wait("the weekday chart is drawn", "!!document.querySelector('.recharts-bar-rectangle')");
+  for (const [name, from, to, change] of [["Tea week", -20, -14, ""], ["New year offer", 3, 9, "50"]]) {
+    await click("Add event");
+    await fill("Name", name);
+    await fill("First day", day(from));
+    await fill("Last day", day(to));
+    await pick("Only one product", "Assam Tea");
+    if (change) await fill("Expected change in demand, %", change);
+    await click("Save");
+    await wait("dialog closes", "!document.querySelector('dialog[open]')");
+  }
+  await sees("New year offer Promotion, Assam Tea");
+  await sees("70 73.3 -5% -5%"); // ten a day, but 20 more on one of the six ordinary days it is compared with
+  await shot("events");
+  await go("Demand forecast");
+  await sees("Your festivals and promotions have changed since this forecast was made");
+  await click("Update forecast");
+  await wait("the new forecast includes the offer", "document.body.innerText.includes('Includes what you entered for New year offer (+50%')", 40_000);
+  await shot("forecast-event");
+
   console.log("-- replenishment, purchase order, transfer");
   await go("Replenishment");
   await sees("2 forecast products have no supplier with a known lead time");
@@ -271,6 +295,15 @@ try {
   await click("Save");
   await sees("4 days");
   await go("Replenishment");
+  await click("Calculate");
+  await sees("Urgent Buy");
+  await fill("Budget before GST, ₹", "10");
+  await click("Calculate");
+  await sees("1 purchase does not fit into the budget or the warehouse");
+  await click("Show them");
+  await sees("Not within the budget");
+  await shot("postponed");
+  await fill("Budget before GST, ₹", "");
   await click("Calculate");
   await sees("Urgent Buy");
   await js("document.querySelector('details').open=true");
@@ -366,6 +399,8 @@ try {
   await click("DR-000001");
   await sees("20 unit Assam Tea");
   const routePage = await js("location.pathname");
+  await wait("the map shows the stop", "document.querySelectorAll('.leaflet-marker-icon').length===2");
+  await wait("nothing was loaded from outside", "performance.getEntriesByType('resource').every(e=>new URL(e.name).host===location.host)");
   await shot("route");
   if (late) console.log("SKIPPED sending the vehicle: too late in the day, run again before 22:00");
   else {
@@ -417,6 +452,9 @@ try {
   await js("document.querySelector('nav[aria-label=Reports] a[href$=suppliers]').click()");
   await sees("Arrived damaged");
   await shot("reports-suppliers");
+  await js("document.querySelector('nav[aria-label=Reports] a[href$=ordering]').click()");
+  await sees("Compare ordering rules");
+  await shot("reports-ordering");
   await js("document.querySelector('nav[aria-label=Reports] a[href$=warehouses]').click()");
   await sees("Space used");
   await go("Overview");
@@ -452,7 +490,7 @@ try {
   await cdp("Page.reload");
   await sees("Order SO-000003");
   await size(390, 800);
-  for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/profit", "Profit before overheads"], ["/alerts", "Last checked"], ["/assistant", "You can ask"], ["/reports/stock", "Age of the stock"], ["/", "Open risks"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
+  for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/profit", "Profit before overheads"], ["/alerts", "Last checked"], ["/assistant", "You can ask"], ["/reports/stock", "Age of the stock"], ["/reports/ordering", "Compare ordering rules"], ["/forecast/events", "Tea week"], ["/", "Open risks"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
     await cdp("Page.navigate", { url: `http://localhost:5200${path}` });
     await sees(text);
     if (path === routePage && (await js("document.body.innerText.includes('Part of the order')"))) { failures++; console.log("FAIL a second attempt is shown as a part"); }

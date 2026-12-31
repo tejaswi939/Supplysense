@@ -25,7 +25,7 @@ function start(path: string, extra: Record<string, unknown> = {}, permissions = 
     const all: Record<string, unknown> = {
       "POST /auth/refresh": { access_token: "t" }, "GET /auth/me": { id: 1, full_name: "Olive", role: { id: 1, name: "Owner" }, company: COMPANY, permissions },
       "GET /warehouses": page({ id: 1, name: "Hub" }), "GET /categories": page(), "GET /products": page(), "GET /retailers": page(), "GET /overview": { counts: { warehouses: 1, products: 1, categories: 1, suppliers: 1, retailers: 1, vehicles: 0, drivers: 0, sales_orders: 1 } }, "GET /dashboard": DASH,
-      "GET /alerts": page(ALERT), "GET /alerts/status": { checked_at: "2026-01-05T06:00:00Z", open: { critical: 1, warning: 0, info: 0 } },
+      "GET /alerts": page(ALERT), "GET /alerts/status": { checked_at: "2026-01-05T06:00:00Z", every_minutes: 60, open: { critical: 1, warning: 0, info: 0 } },
       "POST /alerts/check": { new: 1, resolved: 2, skipped: { stockout: "Make a daily demand forecast first." } }, "PATCH /alerts/4": ALERT, "GET /performance/stock": STOCK, ...extra,
     };
     if (!(key in all)) throw new Error(`unexpected request ${key}`);

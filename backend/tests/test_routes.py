@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.models import Company, DeliveryRoute
-from app.services import delivery, routing
+from app.services import delivery, roads, routing
 from app.services.routing import Job, Truck, km, solve, split, timetable
 
 DAY = datetime.now(ZoneInfo("Asia/Kolkata")).date()
@@ -357,3 +357,55 @@ def test_two_plans_at_the_same_moment(engine, monkeypatch):
     assert sorted(results, key=str) == [1, "changed"]
     with Session(engine) as s:
         assert s.scalar(select(func.count()).select_from(DeliveryRoute).where(DeliveryRoute.company_id == company)) == 1
+
+
+# --- road distances ---
+
+class Osrm:
+    """Answers like an OSRM server: every way is twice as long as the straight line, and 1 km longer going north."""
+
+    def __init__(self, monkeypatch, **more):
+        self.asked, self.more = [], more
+        monkeypatch.setattr(roads.settings, "osrm_url", "http://osrm.test/")
+        monkeypatch.setattr(roads.httpx, "get", self)
+
+    def __call__(self, url, params, timeout):
+        self.asked.append(url)
+        if self.more.get("down"):
+            raise roads.httpx.ConnectError("no")
+        places = [tuple(map(float, reversed(p.split(",")))) for p in url.split("/driving/")[1].split(";")]
+        way = lambda a, b: None if a != b and self.more.get("island") else 1000 * (2 * km(a, b) / 1.3 + (b[0] > a[0]))  # noqa: E731
+        return roads.httpx.Response(200, request=roads.httpx.Request("GET", url), json={
+            "code": "Ok", "distances": [[way(a, b) for b in places] for a in places], "sources": [{"distance": self.more.get("off", 3)} for _ in places]})
+
+
+def test_road_distances_are_used_and_labelled(hub, monkeypatch):
+    osrm = Osrm(monkeypatch)
+    row, = plan(hub, ready(hub)).json()["routes"]
+    straight = km((17.4, 78.4), (17.5, 78.4)) / 1.3
+    assert float(row["distance_km"]) == pytest.approx(4 * straight + 1, abs=0.01)
+    assert len(osrm.asked) == 1 and osrm.asked[0] == "http://osrm.test/table/v1/driving/78.400000,17.400000;78.400000,17.500000"
+    d = hub.ok("GET", f"/routes/{row['id']}")
+    assert d["on_roads"] and (d["latitude"], d["deliveries"][0]["latitude"]) == (17.4, 17.5)
+
+
+@pytest.mark.parametrize("problem", [{"down": True}, {"island": True}, {"off": 9000}])
+def test_without_a_complete_answer_the_estimate_is_used(hub, monkeypatch, problem):
+    Osrm(monkeypatch, **problem)
+    row, = plan(hub, ready(hub)).json()["routes"]
+    assert float(row["distance_km"]) == pytest.approx(2 * km((17.4, 78.4), (17.5, 78.4)), abs=0.01)
+    assert not hub.ok("GET", f"/routes/{row['id']}")["on_roads"]
+
+
+def test_nothing_is_sent_without_a_server(hub, monkeypatch):
+    monkeypatch.setattr(roads.httpx, "get", lambda *a, **k: pytest.fail("a location was sent"))
+    assert plan(hub, ready(hub)).status_code == 201
+
+
+def test_the_optimiser_follows_the_given_distances():
+    a, b, c = job(1, 0.1), job(2, 0.2), job(3, 0.3)
+    # a river: from the hub only c is near, then b, then a
+    order = {HUB: 0, (c.lat, c.lon): 1, (b.lat, b.lon): 2, (a.lat, a.lon): 3}
+    dist = lambda x, y: 0.0 if x == y else 5.0 if order[y] == (order[x] + 1) % 4 else 60.0  # noqa: E731
+    trips, left = solve(HUB, [a, b, c], [VAN], 1, 8 * H, 20 * H, 30, 600, 1, dist)
+    assert left == [] and [t.jobs for t in trips] == [[2, 1, 0]]

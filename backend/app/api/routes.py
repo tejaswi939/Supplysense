@@ -10,7 +10,7 @@ from sqlalchemy.orm import aliased
 from ..core.errors import ApiError
 from ..models import (DeliveryItem, DeliveryOrder as D, DeliveryRoute as R, Driver, Product, Retailer, SalesOrder, User, Vehicle,
                       Warehouse)
-from ..services import delivery
+from ..services import delivery, roads
 from ..services.audit import record
 from ..services.stock import owned
 from .catalog import hide_costs
@@ -108,6 +108,8 @@ class StopOut(BaseModel):
     delivered_at: datetime | None
     weight_kg: Decimal
     is_part: bool
+    latitude: float | None                   # where the retailer is now
+    longitude: float | None
     items: list[LoadOut]
 
 
@@ -116,6 +118,9 @@ class RouteOut(RouteRow):
     speed_kmh: Decimal
     service_min: int
     fuel_price: Decimal
+    on_roads: bool                           # else the distance is an estimate from coordinates
+    latitude: float | None                   # of the warehouse
+    longitude: float | None
     deliveries: list[StopOut]
 
 
@@ -156,7 +161,8 @@ def _rows(user: User, *more):
 
 
 def _detail(db, user: User, route_id: int) -> RouteOut:
-    head = db.execute(_rows(user, Driver.phone.label("driver_phone"), R.speed_kmh, R.service_min, R.fuel_price)
+    head = db.execute(_rows(user, Driver.phone.label("driver_phone"), R.speed_kmh, R.service_min, R.fuel_price, (R.distance_method == roads.METHOD).label("on_roads"),
+                            Warehouse.latitude, Warehouse.longitude)
                       .where(R.id == route_id)).mappings().first()
     if head is None:
         raise ApiError(404, "not_found", "This route does not exist.")
@@ -172,7 +178,7 @@ def _detail(db, user: User, route_id: int) -> RouteOut:
                                   other.status != "cancelled").correlate(D).exists()
     stops = db.execute(select(D.id, D.sales_order_id.label("order_id"), SalesOrder.number.label("order_number"), Retailer.name.label("retailer_name"),
                               Retailer.city, Retailer.phone, Retailer.window_open, Retailer.window_close, D.status, D.planned_arrival,
-                              D.delivered_at, D.weight_kg, part.label("is_part"))
+                              D.delivered_at, D.weight_kg, part.label("is_part"), Retailer.latitude, Retailer.longitude)
                        .join(SalesOrder, SalesOrder.id == D.sales_order_id).join(Retailer, Retailer.id == SalesOrder.retailer_id)
                        .where(D.route_id == route_id).order_by(D.stop_sequence)).mappings().all()
     return RouteOut(**hide_costs(dict(head), user), deliveries=[StopOut(**s, items=items.get(s["id"], [])) for s in stops])

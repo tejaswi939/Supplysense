@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import case, func, select
 
+from ..core.config import settings
 from ..core.errors import ApiError
 from ..models import Alert, Company, User
 from ..services import alerts
@@ -30,6 +31,7 @@ class AlertOut(Output):
 
 class StatusOut(BaseModel):
     checked_at: datetime | None
+    every_minutes: int                       # automatic checks; 0: none
     open: dict[Severity, int]
 
 
@@ -47,7 +49,7 @@ class StatusIn(Input):
 def status(db: Db, user: User = require("alerts:read")) -> StatusOut:
     found = dict(db.execute(select(Alert.severity, func.count()).where(Alert.company_id == user.company_id, Alert.status == "open").group_by(Alert.severity)).all())
     checked = db.scalar(select(Company.alerts_checked_at).where(Company.id == user.company_id))
-    return StatusOut(checked_at=checked, open={s: found.get(s, 0) for s in ("critical", "warning", "info")})
+    return StatusOut(checked_at=checked, every_minutes=settings.alert_minutes, open={s: found.get(s, 0) for s in ("critical", "warning", "info")})
 
 
 @router.post("/check")

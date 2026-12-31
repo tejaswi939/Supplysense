@@ -43,6 +43,7 @@ export function Alerts() {
       {s && (
         <p className="mb-4 text-sm text-muted">
           {s.checked_at ? `Last checked ${formatTime(s.checked_at, me.company.timezone)}. Open: ${formatCount(s.open.critical)} critical, ${formatCount(s.open.warning)} ${s.open.warning === 1 ? "warning" : "warnings"}.` : "Not checked yet."}
+          {s.every_minutes > 0 && ` Checked automatically every ${s.every_minutes === 60 ? "hour" : `${formatCount(s.every_minutes)} minutes`}.`}
         </p>
       )}
       <div className="mb-4 flex flex-wrap gap-3">

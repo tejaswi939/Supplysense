@@ -400,10 +400,15 @@ export interface DeliveryStop {
   planned_arrival: string | null;
   delivered_at: string | null;
   is_part: boolean;
+  latitude: number | null;
+  longitude: number | null;
   items: { sku: string; product_name: string; unit: string; quantity: string }[];
 }
 export interface DeliveryRoute extends RouteRow {
   driver_phone: string | null;
+  on_roads: boolean; // else the distance is an estimate
+  latitude: number | null; // of the warehouse
+  longitude: number | null;
   speed_kmh: string;
   deliveries: DeliveryStop[];
 }
@@ -466,6 +471,7 @@ export interface AlertRow {
 }
 export interface AlertStatus {
   checked_at: string | null;
+  every_minutes: number;
   open: Record<AlertRow["severity"], number>;
 }
 export interface AlertCheck {

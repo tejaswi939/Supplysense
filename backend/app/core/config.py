@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     lockout_minutes: int = 15
     allow_registration: bool = True
     cookie_secure: bool = True          # browsers treat http://localhost as secure
+    alert_minutes: int = 60             # look for new risks this often; 0: only on request
+    osrm_url: str | None = None         # road distances for delivery routes; without it they are estimates
     cors_origins: list[str] = []        # empty: the frontend is served from the same origin
 
     @field_validator("jwt_secret")

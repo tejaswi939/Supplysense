@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from ..core.errors import ApiError
 from ..models import (Company, DeliveryItem, DeliveryOrder, DeliveryRoute, Driver, Product, Retailer, SalesOrder, SalesOrderItem,
                       User, Vehicle, Warehouse)
-from . import orders, routing
+from . import orders, roads, routing
 from .stock import lock_rows, owned, today
 
 ACTIVE = ("planned", "dispatched")
@@ -167,9 +167,10 @@ def plan(db: Session, user: User, warehouse_id: int, day: date, ids: list[int], 
             parts.append((o, piece))
     depot, speed, service = (float(warehouse.latitude), float(warehouse.longitude)), float(s.speed_kmh), s.service_min * 60
     db.commit()                                 # nothing was written: free the connection while the planner works
-    trips, dropped = routing.solve(depot, jobs, trucks, s.trips, first, last, speed, service, len(drivers))
+    dist, method = roads.distances([depot, *((j.lat, j.lon) for j in jobs)])
+    trips, dropped = routing.solve(depot, jobs, trucks, s.trips, first, last, speed, service, len(drivers), dist)
     for o in {parts[n][0].id: parts[n][0] for n in dropped}.values():
-        _, (arrives,), back = routing.timetable(depot, [(*o.place, _seconds(o.open) if o.open else 0)], first, speed, service)
+        _, (arrives,), back = routing.timetable(depot, [(*o.place, _seconds(o.open) if o.open else 0)], first, speed, service, dist)
         late = arrives > (_seconds(o.close) if o.close else 86_400) or back > last
         left.append((o, "Cannot be reached in its delivery window on this day" if late else "No room or time left in the free vehicles"))
 
@@ -185,7 +186,7 @@ def plan(db: Session, user: User, warehouse_id: int, day: date, ids: list[int], 
     for t in sorted(trips, key=lambda t: (t.start, t.truck)):
         v = vehicles[t.truck]
         route = DeliveryRoute(company_id=company, number=orders.next_number(db, company, "DR"), route_date=day, warehouse_id=warehouse_id,
-                              vehicle_id=v.id, driver_id=who[t.truck].id, distance_method=routing.METHOD, speed_kmh=s.speed_kmh,
+                              vehicle_id=v.id, driver_id=who[t.truck].id, distance_method=method, speed_kmh=s.speed_kmh,
                               service_min=s.service_min, fuel_price=s.fuel_prices[v.fuel_type], start_at=_moment(day, t.start, zone),
                               return_at=_moment(day, t.start, zone), distance_km=0, duration_min=0, load_kg=0, load_m3=0)
         db.add(route)
@@ -197,7 +198,7 @@ def plan(db: Session, user: User, warehouse_id: int, day: date, ids: list[int], 
             db.flush()
             db.add_all(DeliveryItem(company_id=company, delivery_id=stop.id, product_id=p, quantity=q) for p, q in parts[j][1])
         db.flush()
-        _recalculate(db, route, zone)
+        _recalculate(db, route, zone, (dist, method))
         made.append(route.id)
     db.execute(update(Company).where(Company.id == company).values(routing={
         "depart": f"{s.depart:%H:%M}", "back_by": f"{s.back_by:%H:%M}", "speed_kmh": str(s.speed_kmh), "service_min": s.service_min,
@@ -210,7 +211,7 @@ def _changed() -> ApiError:
     return ApiError(409, "changed", "Orders, vehicles or drivers have changed in the meantime. Reload and plan again.")
 
 
-def _recalculate(db: Session, route: DeliveryRoute, zone: ZoneInfo) -> None:
+def _recalculate(db: Session, route: DeliveryRoute, zone: ZoneInfo, measured: tuple | None = None) -> None:
     """Times, distance, load and cost from the stops that are still on the route."""
     rows = db.execute(select(DeliveryOrder, Retailer.latitude, Retailer.longitude, Retailer.window_open)
                       .join(SalesOrder, SalesOrder.id == DeliveryOrder.sales_order_id).join(Retailer, Retailer.id == SalesOrder.retailer_id)
@@ -220,9 +221,11 @@ def _recalculate(db: Session, route: DeliveryRoute, zone: ZoneInfo) -> None:
     if any(None in (r.latitude, r.longitude) for r in rows) or warehouse.latitude is None or warehouse.longitude is None:
         raise ApiError(409, "place_needed", "A location of this route was removed. Cancel the route and plan again.")
     start = _seconds(route.start_at.astimezone(zone).time())
-    km, arrivals, back = routing.timetable((float(warehouse.latitude), float(warehouse.longitude)),
+    depot = (float(warehouse.latitude), float(warehouse.longitude))
+    dist, route.distance_method = measured or roads.distances([depot, *((float(r.latitude), float(r.longitude)) for r in rows)])
+    km, arrivals, back = routing.timetable(depot,
                                            [(float(r.latitude), float(r.longitude), _seconds(r.window_open) if r.window_open else 0) for r in rows],
-                                           start, float(route.speed_kmh), route.service_min * 60)
+                                           start, float(route.speed_kmh), route.service_min * 60, dist)
     for r, at in zip(rows, arrivals):
         r[0].planned_arrival = _moment(route.route_date, at, zone)
     route.return_at, route.duration_min = _moment(route.route_date, back, zone), round(Decimal(back - start) / 60, 2)

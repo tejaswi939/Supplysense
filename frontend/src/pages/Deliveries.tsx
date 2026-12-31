@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, lazy, Suspense, useState } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import { FormDialog, Select, useOptions } from "../components/forms";
 import { ResourcePage } from "../components/Resource";
@@ -10,6 +10,7 @@ import type { DeliveryRoute, DeliveryStop, Planning, PlanResult, RouteRow } from
 import { useApi } from "../lib/useApi";
 import { useList } from "../lib/useList";
 
+const RouteMap = lazy(() => import("../components/RouteMap")); // the map library loads only when needed
 const FUELS = [{ value: "diesel", label: "Diesel" }, { value: "petrol", label: "Petrol" }, { value: "cng", label: "CNG" }, { value: "electric", label: "Electric" }];
 const FUEL_UNIT: Record<string, string> = { diesel: "Diesel price per litre", petrol: "Petrol price per litre", cng: "CNG price per kg", electric: "Electricity price per kWh" };
 const WAREHOUSES = "/warehouses?size=200&is_active=true";
@@ -17,6 +18,7 @@ const link = "font-medium whitespace-nowrap text-brand underline underline-offse
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone });
 const hours = (open: string | null, close: string | null) => (open || close ? `${open?.slice(0, 5) ?? "00:00"} to ${close?.slice(0, 5) ?? "24:00"}` : "Any time");
 const DISTANCES = "Distances and times are estimates from the coordinates and your average speed. They are not road distances and do not include traffic.";
+const ROADS = "The distance follows the roads. Times are calculated with your average speed and do not include traffic.";
 
 function Tabs() {
   return (
@@ -239,7 +241,7 @@ function PlanForm({ data, warehouse, day, reload }: { data: Planning; warehouse:
         <button type="submit" className="btn-primary" disabled={busy || !ids.length || !data.vehicles || !data.drivers}>{busy ? "Planning, up to 10 seconds" : ids.length === 1 ? "Plan 1 order" : `Plan ${ids.length} orders`}</button>
         <Link className="btn-plain" to="/routes">Back</Link>
       </div>
-      <p className="mt-3 max-w-3xl text-sm text-muted">The plan looks for the lowest cost that fits the load limits, delivery windows and working hours. {DISTANCES}</p>
+      <p className="mt-3 max-w-3xl text-sm text-muted">The plan looks for the lowest cost that fits the load limits, delivery windows and working hours. Each route says whether its distance follows the roads or is an estimate.</p>
     </form>
   );
 }
@@ -266,6 +268,7 @@ export function RoutePage() {
   const s = data.status;
   const open = data.deliveries.filter((d) => d.status === "dispatched").map((d) => d.id);
   const shown = data.deliveries.filter((d) => d.status !== "cancelled" || s === "cancelled");
+  const placed = shown.flatMap((d, n) => (d.latitude === null || d.longitude === null ? [] : [{ lat: d.latitude, lon: d.longitude, label: String(n + 1), name: d.retailer_name }]));
   const act = "text-sm underline underline-offset-4";
   return (
     <>
@@ -285,10 +288,15 @@ export function RoutePage() {
         ["Vehicle", `${data.vehicle_code}, ${data.vehicle_type.replace(/_/g, " ")}`],
         ["Driver", <>{data.driver_name ?? "None"}{data.driver_phone && <a className="block text-brand underline underline-offset-4" href={`tel:${data.driver_phone}`}>{data.driver_phone}</a>}</>],
         ["Load", `${formatQty(data.load_kg)} of ${formatQty(data.capacity_kg)} kg, ${formatQty(Number(data.load_m3).toFixed(2))} of ${formatQty(data.capacity_m3)} m³`],
-        ["Distance, estimate", `${formatQty(Number(data.distance_km).toFixed(1))} km at ${formatQty(data.speed_kmh)} km/h`],
+        [data.on_roads ? "Distance by road" : "Distance, estimate", `${formatQty(Number(data.distance_km).toFixed(1))} km at ${formatQty(data.speed_kmh)} km/h`],
         ["Cost, estimate", data.total_cost === null ? "Hidden" : <>{formatMoney(data.total_cost)}<span className="block text-xs text-muted">of which fuel {formatMoney(data.fuel_cost)}</span></>],
       ]} />
       {s === "planned" && data.route_date > todayIn(zone) && <p className="mb-4 text-sm text-muted">The vehicle can be sent on {formatDate(data.route_date)}.</p>}
+      {data.latitude !== null && data.longitude !== null && placed.length > 0 && (
+        <Suspense fallback={<Loading label="Loading the map" />}>
+          <RouteMap start={{ lat: data.latitude, lon: data.longitude, label: "W", name: data.warehouse_name }} stops={placed} />
+        </Suspense>
+      )}
       <ol className="card divide-y divide-line">
         {shown.map((d, n) => (
           <li key={d.id} className="grid gap-3 p-4 md:grid-cols-[2rem_1fr_1fr_auto]">
@@ -312,7 +320,7 @@ export function RoutePage() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-sm text-muted">{DISTANCES}</p>
+      <p className="mt-3 text-sm text-muted">{data.on_roads ? ROADS : DISTANCES}</p>
       {asking === "cancel" && (
         <FormDialog title={`Cancel route ${data.number}?`} submit="Cancel route" danger busy={busy} error={failed} onClose={() => setAsking(null)} onSubmit={() => step("cancel", "Route cancelled")}>
           <p className="text-sm">Its orders stay confirmed and can be planned again.</p>

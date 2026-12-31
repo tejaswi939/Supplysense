@@ -5,7 +5,8 @@ import { beforeAll, expect, test, vi } from "vitest";
 import { App } from "../App";
 import { todayIn } from "../lib/format";
 
-beforeAll(() => {
+beforeAll(async () => {
+  await import("../components/RouteMap");
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
 });
@@ -38,8 +39,8 @@ const sent = (calls: { key: string; body: any }[], key: string) => calls.filter(
 
 const TODAY = todayIn("Asia/Kolkata");
 const ROW = { id: 3, number: "DR-000003", status: "planned", route_date: TODAY, start_at: "2026-01-05T04:00:00Z", return_at: "2026-01-05T07:30:00Z", warehouse_id: 1, warehouse_name: "Hub", vehicle_id: 1, vehicle_code: "V1", vehicle_type: "mini_truck", driver_id: 2, driver_name: "Dev", stops: 2, delivered: 0, failed: 0, distance_km: "41.250000", load_kg: "300", load_m3: "3", capacity_kg: "750", capacity_m3: "4", fuel_cost: "250.00", total_cost: "1150.00" };
-const STOP = { id: 11, order_id: 4, order_number: "SO-000004", retailer_name: "Corner Shop", city: "Hyderabad", phone: "9876543210", window_open: "09:00:00", window_close: null, status: "planned", planned_arrival: "2026-01-05T04:40:00Z", delivered_at: null, weight_kg: "150", is_part: false, items: [{ sku: "TEA", product_name: "Assam Tea", unit: "case", quantity: "15.000" }] };
-const ROUTE = { ...ROW, driver_phone: null, speed_kmh: "25", service_min: 15, fuel_price: "90", deliveries: [STOP, { ...STOP, id: 12, order_id: 5, order_number: "SO-000005", retailer_name: "Far Shop", is_part: true }] };
+const STOP = { id: 11, order_id: 4, order_number: "SO-000004", retailer_name: "Corner Shop", city: "Hyderabad", phone: "9876543210", window_open: "09:00:00", window_close: null, status: "planned", planned_arrival: "2026-01-05T04:40:00Z", delivered_at: null, weight_kg: "150", is_part: false, latitude: 17.45, longitude: 78.4, items: [{ sku: "TEA", product_name: "Assam Tea", unit: "case", quantity: "15.000" }] };
+const ROUTE = { ...ROW, driver_phone: null, speed_kmh: "25", service_min: 15, fuel_price: "90", on_roads: false, latitude: 17.4, longitude: 78.4, deliveries: [STOP, { ...STOP, id: 12, order_id: 5, order_number: "SO-000005", retailer_name: "Far Shop", is_part: true }] };
 const WAIT = { id: 4, number: "SO-000004", retailer_name: "Corner Shop", city: "Hyderabad", priority: 0, order_date: "2026-01-04", window_open: null, window_close: null, weight_kg: 150, volume_m3: 1, problem: null };
 const PLANNING = { settings: { depart: "09:00:00", back_by: "18:00:00", speed_kmh: "25", service_min: 15, trips: 2, fuel_prices: {} }, fuels: ["diesel"], vehicles: 1, drivers: 1, total: 3, orders: [WAIT, { ...WAIT, id: 5, number: "SO-000005" }, { ...WAIT, id: 6, number: "SO-000006", weight_kg: null, problem: "The retailer has no latitude and longitude" }] };
 
@@ -107,4 +108,20 @@ test("an order on a route is steered from the route", async () => {
   start("/orders/4", { "GET /sales/orders/4": () => [200, order] });
   expect(await screen.findByRole("link", { name: "DR-000003" })).toHaveAttribute("href", "/routes/3");
   expect(screen.queryByRole("button", { name: /Dispatch|Reopen|Cancel order/ })).toBeNull();
+});
+
+test("the map loads streets only when asked", async () => {
+  localStorage.clear();
+  const evil = "<img src=x onerror=alert(1)>";
+  start("/routes/3", { "GET /routes/3": () => [200, { ...ROUTE, on_roads: true, deliveries: [{ ...STOP, retailer_name: evil }] }] });
+  const map = within(await screen.findByRole("region", { name: "Map" }));
+  expect(map.getByText("W")).toBeInTheDocument();
+  expect(map.getByText("1")).toBeInTheDocument();
+  expect(document.querySelector("img")).toBeNull();
+  await userEvent.click(map.getByText("1"));
+  expect(await map.findByText(evil)).toBeInTheDocument(); // as text
+  expect(screen.getByText("Distance by road")).toBeVisible();
+  await userEvent.click(map.getByRole("button", { name: "Show streets" }));
+  expect(map.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+  expect(localStorage.getItem("supplysense.streets")).toBe("yes");
 });

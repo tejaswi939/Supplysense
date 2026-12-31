@@ -2,8 +2,8 @@
 
 Each trip starts and ends at the warehouse, stays within the vehicle's weight and volume, reaches every shop inside its
 delivery window, and a vehicle's second trip starts after its first one is back. The cost of all trips is minimised.
-Distances are estimates (great circle times a road factor), never presented as road distances. They are not taken from an
-online service, because that would send the customers' locations to a third party.
+Distances come from the caller (`dist`). The default is an estimate, great circle times a road factor, and is never presented
+as a road distance. See roads.py for real ones.
 """
 import math
 from collections import Counter
@@ -49,23 +49,23 @@ def km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 2 * 6371.0088 * math.asin(math.sqrt(h)) * ROAD_FACTOR
 
 
-def timetable(depot, stops: list[tuple], start: int, speed: float, service: int) -> tuple[float, list[int], int]:
+def timetable(depot, stops: list[tuple], start: int, speed: float, service: int, dist=km) -> tuple[float, list[int], int]:
     """(km, arrival per stop, back at the warehouse) of a trip. stops: (lat, lon, opening time). Early means waiting."""
     here, now, total, arrivals = depot, start, 0.0, []
     for lat, lon, opens in stops:
-        leg = km(here, (lat, lon))
+        leg = dist(here, (lat, lon))
         now = max(now + round(leg / speed * 3600), opens)
         arrivals.append(now)
         now, total, here = now + service, total + leg, (lat, lon)
-    leg = km(here, depot)
+    leg = dist(here, depot)
     return total + leg, arrivals, now + round(leg / speed * 3600)
 
 
-def best_start(depot, stops: list[Job], earliest: int, speed: float, service: int) -> int:
+def best_start(depot, stops: list[Job], earliest: int, speed: float, service: int, dist=km) -> int:
     """Leave as early as possible, but not so early that the vehicle only waits for a shop to open."""
     here, now, waited, slack = depot, earliest, 0, 24 * 3600
     for j in stops:
-        now += round(km(here, (j.lat, j.lon)) / speed * 3600)
+        now += round(dist(here, (j.lat, j.lon)) / speed * 3600)
         waited += max(0, j.open - now)
         now = max(now, j.open)
         slack = min(slack, j.close - now + waited)      # leaving this much later still reaches every shop in time
@@ -98,7 +98,7 @@ def split(lines: list[tuple], trucks: list[Truck]) -> list[list[tuple]] | None:
 
 
 def solve(depot, jobs: list[Job], trucks: list[Truck], trips: int, depart: int, back_by: int, speed: float,
-          service: int, drivers: int) -> tuple[list[Trip], list[int]]:
+          service: int, drivers: int, dist=km) -> tuple[list[Trip], list[int]]:
     """(trips, jobs that could not be planned). An order is planned with all its parts or not at all.
 
     The search adds one stop at a time, so with that rule inside it, it would never find a place for an order in parts.
@@ -108,7 +108,7 @@ def solve(depot, jobs: list[Job], trucks: list[Truck], trips: int, depart: int, 
     limit = min(MAX_SECONDS, 1 + 0.15 * len(jobs)) / (1 + sum(n > 1 for n in parts.values()))
     keep = list(range(len(jobs)))
     while True:
-        trips_, left = _search(depot, [jobs[n] for n in keep], trucks, trips, depart, back_by, speed, service, drivers, max(0.5, limit), parts)
+        trips_, left = _search(depot, [jobs[n] for n in keep], trucks, trips, depart, back_by, speed, service, drivers, max(0.5, limit), parts, dist)
         missing = Counter(jobs[keep[n]].order for n in left)
         if not (partly := [o for o, n in missing.items() if n < parts[o]]):
             planned = [Trip(t.truck, [keep[n] for n in t.jobs], t.start) for t in trips_]
@@ -118,13 +118,13 @@ def solve(depot, jobs: list[Job], trucks: list[Truck], trips: int, depart: int, 
         keep = [n for n in keep if jobs[n].order != out]
 
 
-def _search(depot, jobs, trucks, trips, depart, back_by, speed, service, drivers, seconds, parts) -> tuple[list[Trip], list[int]]:
+def _search(depot, jobs, trucks, trips, depart, back_by, speed, service, drivers, seconds, parts, dist) -> tuple[list[Trip], list[int]]:
     from ortools.constraint_solver import pywrapcp, routing_enums_pb2 as enums      # slow to import, only needed here
 
     if not jobs or not trucks:
         return [], list(range(len(jobs)))
     points = [depot, *((j.lat, j.lon) for j in jobs)]
-    metres = [[round(km(a, b) * 1000) for b in points] for a in points]
+    metres = [[round(dist(a, b) * 1000) for b in points] for a in points]
     vans = [(t, n) for t in range(len(trucks)) for n in range(trips)]
     manager = pywrapcp.RoutingIndexManager(len(points), len(vans), 0)
     model = pywrapcp.RoutingModel(manager)
@@ -178,8 +178,8 @@ def _search(depot, jobs, trucks, trips, depart, back_by, speed, service, drivers
             i = found.Value(model.NextVar(i))
         if tour:
             stops = [jobs[j] for j in tour]
-            start = best_start(depot, stops, back[t] + RELOAD if t in back else depart, speed, service)
-            back[t] = timetable(depot, [(j.lat, j.lon, j.open) for j in stops], start, speed, service)[2]
+            start = best_start(depot, stops, back[t] + RELOAD if t in back else depart, speed, service, dist)
+            back[t] = timetable(depot, [(j.lat, j.lon, j.open) for j in stops], start, speed, service, dist)[2]
             out.append(Trip(t, tour, start))
             planned.update(tour)
     return out, [n for n in range(len(jobs)) if n not in planned]

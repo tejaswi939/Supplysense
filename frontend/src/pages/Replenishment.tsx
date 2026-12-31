@@ -45,6 +45,7 @@ export function Replenishment() {
   const waiting = list.get("postponed") === "true"; // shown to explain them; they cannot be ordered
   const rows = list.data?.items ?? [];
   const ids = rows.filter((r) => chosen.has(r.id)).map((r) => r.id); // only what is on screen can be acted on
+  const stale = busy || list.loading; // the rows on screen are about to change
   const refresh = () => {
     setChosen(new Set());
     status.reload();
@@ -117,9 +118,9 @@ export function Replenishment() {
       </div>
       {write && !waiting && rows.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-          <button type="button" className="btn-plain" onClick={() => setChosen(ids.length === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}>{ids.length === rows.length ? "Select none" : "Select this page"}</button>
-          <button type="button" className="btn-primary" disabled={busy || !ids.length} onClick={accept}>Create draft orders</button>
-          <button type="button" className="btn-plain" disabled={busy || !ids.length} onClick={reject}>Reject</button>
+          <button type="button" className="btn-plain" disabled={stale} onClick={() => setChosen(ids.length === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}>{ids.length === rows.length ? "Select none" : "Select this page"}</button>
+          <button type="button" className="btn-primary" disabled={stale || !ids.length} onClick={accept}>Create draft orders</button>
+          <button type="button" className="btn-plain" disabled={stale || !ids.length} onClick={reject}>Reject</button>
           <span className="text-muted">{ids.length} selected</span>
         </div>
       )}

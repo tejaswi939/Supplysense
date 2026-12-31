@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+os.environ["SUPPLYSENSE_ALERT_MINUTES"] = "0"         # the timer uses the real database
+os.environ["SUPPLYSENSE_OSRM_URL"] = ""
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 from app.core.config import settings  # noqa: E402
