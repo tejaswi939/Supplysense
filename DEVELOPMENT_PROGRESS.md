@@ -8,7 +8,38 @@ Last updated: 2026-12-31
 | 1. Foundation: database, sign-in, application shell | Done |
 | 2. Business operations: records, stock, orders, analysis, imports | Done |
 | 3. Demand forecasting: history, methods, tests on past periods, forecast page | Done |
-| 4 to 8. Remaining phases of the master prompt | Not started |
+| 4. Replenishment: purchase orders, stock transfers, order recommendations | Done |
+| 5 to 8. Remaining phases of the master prompt | Not started |
+
+## Phase 4
+
+Works: purchase orders from draft to received, with part deliveries, several batches per product, damaged units and closing an
+order whose rest will not come; stock transfers between warehouses, earliest expiry first; recommendations of what to buy or
+transfer, each with its calculation, that become draft orders with one click. Nothing is sent to a supplier.
+
+Tests on 2026-12-31: backend 153, frontend 28, data pipeline 46, and the end-to-end run in a real browser.
+
+How often the order level would have covered the real demand until the next delivery (demo company, SYNTHETIC, 4 past
+periods, LightGBM forecasts made without seeing them, review every 7 days):
+
+| Target | Covered | Worst period |
+|---|---|---|
+| 90% | 85% | 69% |
+| 95% | 91% | 80% |
+| 98% | 95% | 87% |
+
+So the target is somewhat optimistic, most of all when demand rises quickly, as before festivals. Safety stock from the
+variation of past orders did better than safety stock from the P10 to P90 band (95% target: 91% against 88%).
+
+Limitations:
+
+- The forecast must be updated by hand before recommendations are calculated. Nothing runs on a schedule yet.
+- Only the cheapest supplier with a known lead time is considered. Products without one are counted, not guessed.
+- A transfer is recommended only if one warehouse can spare the whole quantity. Its duration and cost are not known, and are
+  not shown.
+- Free warehouse space is checked when goods arrive, not when they are recommended.
+- A transfer is received in full. Losses on the way are recorded afterwards in Inventory.
+- The demo company was loaded without its open purchase orders, so it recommends many orders at first (304 of 360).
 
 ## Phase 3
 
@@ -60,7 +91,6 @@ sales) and 23 s (opening stock).
 
 Limitations:
 
-- Suppliers deliver through "Goods received" for now. Purchase orders and stock transfers come in phase 4.
 - Vehicles and drivers have no screens until phase 5.
 - Profit is not shown yet (phase 6). Imported past sales have no cost price, and none is guessed.
 - A product without a volume is not counted in warehouse space.
@@ -94,5 +124,4 @@ the API answered 503 and then recovered.
 
 ## Next step
 
-Phase 4: replenishment. Purchase orders, stock transfers and order recommendations that use the expected demand (`mean`, not
-P50), its spread, supplier lead times and current stock.
+Phase 5: logistics. Vehicles, drivers and delivery routes for confirmed orders.

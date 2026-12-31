@@ -1,7 +1,7 @@
 # SupplySense
 
 Demand forecasting, inventory and logistics for FMCG distributors. The application is built in phases:
-[DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) says what works today, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how
+Author: [tejaswi939](https://github.com/tejaswi939). [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) says what works today, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how
 it is put together.
 
 ## Run the application

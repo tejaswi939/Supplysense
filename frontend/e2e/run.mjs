@@ -33,7 +33,7 @@ const finish = async (code) => {
   rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   process.exit(code);
 };
-setTimeout(() => { console.log("FAIL timed out"); void finish(1); }, 150_000).unref();
+setTimeout(() => { console.log("FAIL timed out"); void finish(1); }, 170_000).unref();
 
 process.on("uncaughtException", (e) => { console.log("FAIL", e.message, "\n" + output); void finish(1); });
 const vite = "node_modules/vite/bin/vite.js";
@@ -261,6 +261,58 @@ try {
   await fill("Forecast by", "Monthly");
   await sees("A monthly forecast needs 10 complete months");
 
+  console.log("-- replenishment, purchase order, transfer");
+  await go("Replenishment");
+  await sees("2 forecast products have no supplier with a known lead time");
+  await go("Suppliers");
+  await click("Tea Estate");
+  await click("Edit Assam Tea");
+  await fill("Average lead time, days", "4");
+  await click("Save");
+  await sees("4 days");
+  await go("Replenishment");
+  await click("Calculate");
+  await sees("Urgent Buy");
+  await js("document.querySelector('details').open=true");
+  await sees("4 days of lead time, plus 7 until you order again");
+  await shot("replenishment");
+  await click("Select this page");
+  await click("Create draft orders");
+  await click("PO-000001");
+  await sees("Purchase order PO-000001");
+  await click("Mark as ordered");
+  await sees("Placed");
+  await click("Receive goods");
+  await fill("Good units", "90");
+  await fill("Damaged units", "2");
+  await shot("receive");
+  await click("Book goods");
+  await sees("Partially received");
+  await shot("purchase");
+  await go("Warehouses");
+  await click("Add warehouse");
+  await fill("Code", "W2");
+  await fill("Name", "Pune Hub");
+  await fill("Capacity, m³", "20");
+  await click("Save");
+  await sees("Pune Hub");
+  await go("Transfers");
+  await click("New transfer");
+  await fill("From", "Hyderabad Hub");
+  await fill("To", "Pune Hub");
+  await pick("Product", "Assam Tea");
+  await fill("Quantity", "30");
+  await click("Create draft");
+  await sees("Transfer TR-000001");
+  await click("Send goods");
+  await sees("In transit");
+  await click("Receive goods");
+  await wait("the transfer has arrived", "!document.body.innerText.includes('Not yet')");
+  await shot("transfer");
+  await go("Inventory");
+  await sees("Assam Tea Pune Hub 30 0 0 30");
+  await sees("Assam Tea Hyderabad Hub 60 0 0 60 2");
+
   console.log("-- cancel, reload, phone width");
   await go("Sales orders");
   await click("New order");
@@ -277,7 +329,7 @@ try {
   await cdp("Page.reload");
   await sees("Order SO-000002");
   await size(390, 800);
-  for (const [path, text] of [["/orders", "SO-000002"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/import", "What to import"]]) {
+  for (const [path, text] of [["/orders", "SO-000002"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/import", "What to import"]]) {
     await cdp("Page.navigate", { url: `http://localhost:5200${path}` });
     await sees(text);
     if (await js("document.documentElement.scrollWidth>innerWidth")) { failures++; console.log("FAIL page is wider than the phone:", path); }

@@ -13,6 +13,9 @@ const TYPES: Record<string, string> = {
   OPENING: "Opening stock", PURCHASE_RECEIPT: "Received", SALE: "Sold", SALE_CANCEL: "Sale cancelled", RETURN_IN: "Returned",
   DAMAGE: "Damaged", EXPIRY: "Expired", TRANSFER_OUT: "Transfer out", TRANSFER_IN: "Transfer in", ADJUSTMENT: "Adjusted",
 };
+const DOCUMENTS: Record<string, { path: string; label: string }> = {
+  sales_order: { path: "/orders", label: "Sales order" }, purchase_order: { path: "/purchase-orders", label: "Purchase order" }, stock_transfer: { path: "/transfers", label: "Transfer" },
+};
 
 export function Inventory() {
   const me = useMe();
@@ -149,7 +152,7 @@ function Movements() {
               { head: "Good units", number: true, cell: (m) => signed(m.quantity) },
               { head: "Damaged units", number: true, cell: (m) => signed(m.damaged_quantity) },
               { head: "By", cell: (m) => m.user_name ?? "Data load" },
-              { head: "Reason", cell: (m) => (m.reference_type === "sales_order" ? <Link className="text-brand underline underline-offset-4" to={`/orders/${m.reference_id}`}>{m.note ?? "Sales order"}</Link> : (m.note ?? "")) },
+              { head: "Reason", cell: (m) => { const from = DOCUMENTS[m.reference_type ?? ""]; return from ? <Link className="text-brand underline underline-offset-4" to={`${from.path}/${m.reference_id}`}>{m.note ?? from.label}</Link> : (m.note ?? ""); } },
             ]}
           />
           <Pager {...list.data} onPage={(p) => list.set("page", String(p))} />

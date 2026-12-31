@@ -8,8 +8,11 @@ import { Import } from "./pages/Import";
 import { Inventory } from "./pages/Inventory";
 import { OrderForm, OrderPage, Orders } from "./pages/Orders";
 import { Overview } from "./pages/Overview";
+import { PurchaseForm, PurchasePage, Purchases } from "./pages/Purchases";
+import { Replenishment } from "./pages/Replenishment";
 import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
+import { TransferForm, TransferPage, Transfers } from "./pages/Transfers";
 
 const Analysis = lazy(() => import("./pages/Analysis")); // the chart library loads only when needed
 const Forecast = lazy(() => import("./pages/Forecast"));
@@ -50,6 +53,15 @@ export function App() {
             <Route path="orders/:id/edit" element={<OrderForm />} />
             <Route path="analysis" element={<Suspense fallback={<Loading />}><Analysis /></Suspense>} />
             <Route path="forecast" element={<Suspense fallback={<Loading />}><Forecast /></Suspense>} />
+            <Route path="replenishment" element={<Replenishment />} />
+            <Route path="purchase-orders" element={<Purchases />} />
+            <Route path="purchase-orders/new" element={<PurchaseForm />} />
+            <Route path="purchase-orders/:id" element={<PurchasePage />} />
+            <Route path="purchase-orders/:id/edit" element={<PurchaseForm />} />
+            <Route path="transfers" element={<Transfers />} />
+            <Route path="transfers/new" element={<TransferForm />} />
+            <Route path="transfers/:id" element={<TransferPage />} />
+            <Route path="transfers/:id/edit" element={<TransferForm />} />
             <Route path="import" element={<Import />} />
             <Route path="settings/*" element={<Settings />} />
             <Route

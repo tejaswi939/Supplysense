@@ -146,3 +146,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastContext>
   );
 }
+
+const STATUS: Record<string, string> = {
+  draft: "bg-canvas text-ink", confirmed: "bg-brand-soft text-brand-dark", placed: "bg-brand-soft text-brand-dark",
+  dispatched: "bg-amber-50 text-amber-950", in_transit: "bg-amber-50 text-amber-950", partially_received: "bg-amber-50 text-amber-950",
+  delivered: "bg-brand text-white", received: "bg-brand text-white", cancelled: "bg-danger-soft text-danger",
+};
+export const statusName = (s: string) => (s[0]!.toUpperCase() + s.slice(1)).replace("_", " ");
+export const Badge = ({ status }: { status: string }) => <span className={`rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS[status] ?? "bg-canvas"}`}>{statusName(status)}</span>;
+
+/** The facts at the top of a document. */
+export function Facts({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="card mb-6 grid grid-cols-2 gap-4 p-5 text-sm md:grid-cols-4">
+      {items.map(([k, v]) => (
+        <div key={k}>
+          <dt className="text-muted">{k}</dt>
+          <dd className="mt-1">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

@@ -1,4 +1,5 @@
 """Stock movements. Every change is one ledger row; a database trigger applies it to the balance."""
+from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -82,6 +83,25 @@ def check_space(warehouse: Warehouse, used: Decimal, product: Product, quantity:
         raise ApiError(409, "warehouse_full", f"Not enough space: {free:.2f} m³ free, "
                        f"{quantity * product.volume_m3:.2f} m³ needed.", fields={"quantity": "More than the warehouse can hold"})
     return after
+
+
+def lock_rows(db: Session, warehouse_id: int, product_ids) -> list:
+    """(balance, expiry) of these products in a warehouse, locked in id order so that parallel users cannot deadlock."""
+    return db.execute(select(WarehouseInventory, Batch.expiry_date)
+                      .outerjoin(Batch, Batch.id == WarehouseInventory.batch_id)
+                      .where(WarehouseInventory.warehouse_id == warehouse_id,
+                             WarehouseInventory.product_id.in_(set(product_ids)))
+                      .order_by(WarehouseInventory.id).with_for_update(of=WarehouseInventory)
+                      .execution_options(populate_existing=True)).all()
+
+
+def free_batches(db: Session, warehouse_id: int, product_ids, day: date) -> dict[int, list[tuple]]:
+    """product -> (balance, batch, free quantity), locked, earliest expiry first. Reserved and expired stock is not free."""
+    free = defaultdict(list)
+    for row, expiry in lock_rows(db, warehouse_id, product_ids):
+        if row.on_hand > row.reserved and (expiry is None or expiry > day):
+            free[row.product_id].append((expiry or date.max, row.id, row.batch_id, row.on_hand - row.reserved))
+    return defaultdict(list, {p: [r[1:] for r in sorted(rows, key=lambda r: r[:2])] for p, rows in free.items()})
 
 
 def opening_key(warehouse_id: int, product_id: int, batch_id: int | None) -> str:

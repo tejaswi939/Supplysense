@@ -2,7 +2,6 @@
 
 Each step locks the order row first and stock rows in id order, so simultaneous steps queue and cannot deadlock.
 """
-from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
@@ -11,9 +10,9 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from ..core.errors import ApiError
-from ..models import (Batch, DocumentCounter, InventoryTransaction, Product, Retailer, SalesOrder, SalesOrderAllocation,
+from ..models import (DocumentCounter, InventoryTransaction, Product, Retailer, SalesOrder, SalesOrderAllocation,
                       SalesOrderItem, SalesReturn, User, Warehouse, WarehouseInventory)
-from .stock import owned, today
+from .stock import free_batches, lock_rows, owned, today
 
 # Quantity that is billed: what was supplied once stock is assigned, what was asked for before that
 BILLED = case((SalesOrder.status.in_(("draft", "cancelled")), SalesOrderItem.qty_ordered), else_=SalesOrderItem.qty_fulfilled)
@@ -80,13 +79,7 @@ def save(db: Session, user: User, order: SalesOrder | None, *, retailer_id: int,
 
 
 def _lock_stock(db: Session, order: SalesOrder, product_ids) -> list:
-    """(balance, expiry) of these products in the order's warehouse, locked."""
-    return db.execute(select(WarehouseInventory, Batch.expiry_date)
-                      .outerjoin(Batch, Batch.id == WarehouseInventory.batch_id)
-                      .where(WarehouseInventory.warehouse_id == order.warehouse_id,
-                             WarehouseInventory.product_id.in_(set(product_ids)))
-                      .order_by(WarehouseInventory.id).with_for_update(of=WarehouseInventory)
-                      .execution_options(populate_existing=True)).all()
+    return lock_rows(db, order.warehouse_id, product_ids)
 
 
 def _reserve(db: Session, balance_id: int, change: Decimal) -> None:
@@ -98,14 +91,11 @@ def confirm(db: Session, user: User, order_id: int, allow_partial: bool) -> Sale
     """Reserve stock, earliest expiry first. Expired batches are never used."""
     order = get(db, user, order_id, "draft")
     items, day = items_of(db, order), today(user.company)
-    stock = defaultdict(list)
-    for row, expiry in _lock_stock(db, order, [i.product_id for i in items]):
-        if row.on_hand > row.reserved and (expiry is None or expiry > day):
-            stock[row.product_id].append([row.id, row.batch_id, row.on_hand - row.reserved, expiry or date.max])
+    stock = free_batches(db, order.warehouse_id, [i.product_id for i in items], day)
     plan, short = [], []
     for item in items:
         need = item.qty_ordered
-        for balance_id, batch_id, free, _ in sorted(stock[item.product_id], key=lambda s: (s[3], s[0])):
+        for balance_id, batch_id, free in stock[item.product_id]:
             take = min(need, free)
             if take:
                 plan.append((item, balance_id, batch_id, take))

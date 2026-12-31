@@ -179,7 +179,7 @@ def check_refs(db, company_id: int, refs: dict, values: dict) -> None:
                                fields={field: "This record does not exist"})
 
 
-COSTS = ("purchase_cost", "unit_cost")
+COSTS = ("purchase_cost", "unit_cost", "expected_cost", "net", "gst", "total")
 
 
 def hide_costs(row: dict, user: User) -> dict:

@@ -221,3 +221,14 @@ export function FormDialog({ title, onClose, onSubmit, submit, busy, error, show
     </dialog>
   );
 }
+
+/** A number in a row of an order form. Its label is only shown above the first row. */
+export function Cell({ first, label, value, onChange, required, error }: { first: boolean; label: string; value: string; onChange: (v: string) => void; required?: boolean; error?: string }) {
+  return (
+    <label className="block text-sm font-medium">
+      <span className={first ? "mb-1 block" : "mb-1 block md:sr-only"}>{label}</span>
+      <input className="input font-normal" inputMode="decimal" pattern="[0-9]*\.?[0-9]*" title="A number" aria-invalid={!!error} required={required} value={value} onChange={(e) => onChange(e.target.value)} />
+      {error && <span className="mt-1 block text-xs font-normal text-danger">{error}</span>}
+    </label>
+  );
+}

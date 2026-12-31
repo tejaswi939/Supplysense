@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { FormDialog, Picker, Search, Select, useOptions } from "../components/forms";
-import { ErrorNote, Field, Loading, PageHeader, Pager, Table, useSubmit, useToast } from "../components/ui";
+import { Cell, FormDialog, Picker, Search, Select, useOptions } from "../components/forms";
+import { Badge, ErrorNote, Field, Loading, PageHeader, Pager, Table, statusName, useSubmit, useToast } from "../components/ui";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { formatDate, formatMoney, formatPercent, formatQty, todayIn } from "../lib/format";
@@ -9,11 +9,7 @@ import type { Order, OrderItem, OrderRow, OrderStatus, Product, Retailer } from 
 import { useApi } from "../lib/useApi";
 import { useList } from "../lib/useList";
 
-const STATUS: Record<OrderStatus, string> = {
-  draft: "bg-canvas text-ink", confirmed: "bg-brand-soft text-brand-dark", dispatched: "bg-amber-50 text-amber-950",
-  delivered: "bg-brand text-white", cancelled: "bg-danger-soft text-danger",
-};
-const Badge = ({ status }: { status: OrderStatus }) => <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS[status]}`}>{status[0]!.toUpperCase() + status.slice(1)}</span>;
+const STATUSES: OrderStatus[] = ["draft", "confirmed", "dispatched", "delivered", "cancelled"];
 
 export function Orders() {
   const me = useMe();
@@ -26,7 +22,7 @@ export function Orders() {
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-3">
         <Search label="Search orders" value={list.get("q")} onChange={(v) => list.set("q", v)} />
-        <Select hideLabel label="Status" empty="All statuses" options={Object.keys(STATUS).map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) }))} value={list.get("status")} onChange={(e) => list.set("status", e.target.value)} />
+        <Select hideLabel label="Status" empty="All statuses" options={STATUSES.map((value) => ({ value, label: statusName(value) }))} value={list.get("status")} onChange={(e) => list.set("status", e.target.value)} />
         <Select hideLabel label="Warehouse" empty="All warehouses" options={warehouses} value={list.get("warehouse_id")} onChange={(e) => list.set("warehouse_id", e.target.value)} />
         <input type="date" aria-label="From date" className="input w-auto" value={list.get("date_from")} onChange={(e) => list.set("date_from", e.target.value)} />
         <input type="date" aria-label="To date" className="input w-auto" value={list.get("date_to")} onChange={(e) => list.set("date_to", e.target.value)} />
@@ -239,14 +235,5 @@ function OrderEditor({ order }: { order?: Order }) {
         <span className="text-sm">Estimated total with GST: <strong className="tabular-nums">{formatMoney(total)}</strong></span>
       </div>
     </form>
-  );
-}
-
-function Cell({ first, label, value, onChange, required }: { first: boolean; label: string; value: string; onChange: (v: string) => void; required?: boolean }) {
-  return (
-    <label className="block text-sm font-medium">
-      <span className={first ? "mb-1 block" : "mb-1 block md:sr-only"}>{label}</span>
-      <input className="input font-normal" inputMode="decimal" pattern="[0-9]*\.?[0-9]*" title="A number" required={required} value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
   );
 }

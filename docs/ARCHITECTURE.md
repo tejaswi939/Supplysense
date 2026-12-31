@@ -31,6 +31,10 @@ flowchart LR
 - **An order moves in fixed steps**: draft, confirmed (stock reserved, earliest expiry first, never expired batches),
   dispatched (stock leaves), delivered, or cancelled (stock comes back). Steps lock the order, then stock rows in id order,
   so parallel users cannot oversell. What was ordered but not supplied is kept as unmet demand for forecasting.
+- **Purchase orders and transfers** use the same ledger, lock order (document, warehouse, stock rows by id) and batch rules
+  as sales. A delivery sent twice is booked once.
+- **Recommendations are only proposals.** `services/replenishment.py` explains the formula; `plan` is free of database code.
+  Each one stores its inputs. Open and draft documents count as stock on the way, so nothing is ordered twice.
 - **Imports save a whole file or nothing.** The preview runs the same code and then undoes it. Imported past sales are
   marked `import` and never change current stock.
 - **Forecasts are tested before they are shown.** `services/forecasting.py` holds the methods (arrays only) and

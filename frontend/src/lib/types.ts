@@ -220,3 +220,92 @@ export interface ForecastSeries {
   history: { start: string; ordered: number; short: number }[];
   forecast: { start: string; mean: number; p10: number | null; p50: number | null; p90: number | null }[]; // percentiles for one product only
 }
+export interface Recommendation {
+  id: number;
+  warehouse_id: number;
+  warehouse_name: string;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  unit: string;
+  source: "supplier" | "transfer";
+  source_name: string;
+  quantity: string;
+  expected_date: string | null;
+  expected_cost: string | null;
+  explanation: {
+    available: number;
+    incoming: number;
+    leaving: number;
+    per_day: number;
+    days: number;
+    expected_demand: number;
+    safety_stock: number;
+    order_level: number;
+    order_up_to: number;
+    days_left: number | null;
+    lead_time_days: number;
+    review_days: number;
+    service_level: number;
+    notes: string[];
+    urgent: boolean;
+  };
+}
+export interface ReplenishmentStatus {
+  forecast_until: string | null;
+  calculated_at: string | null;
+  review_days: number | null;
+  service_level: number | null;
+  open: number;
+  urgent: number;
+  no_supplier: number;
+}
+export interface PurchaseRow {
+  id: number;
+  number: string;
+  status: "draft" | "placed" | "partially_received" | "received" | "cancelled";
+  order_date: string;
+  expected_date: string | null;
+  received_date: string | null;
+  is_late: boolean;
+  supplier_id: number;
+  supplier_name: string;
+  warehouse_id: number;
+  warehouse_name: string;
+  lines: number;
+  net: string | null;
+  gst: string | null;
+  total: string | null;
+}
+export interface PurchaseItem {
+  id: number;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  unit: string;
+  shelf_life_days: number | null;
+  qty_ordered: string;
+  qty_received: string;
+  qty_damaged: string;
+  unit_cost: string | null;
+  gst_rate: string;
+}
+export interface Purchase extends PurchaseRow {
+  items: PurchaseItem[];
+}
+export interface TransferRow {
+  id: number;
+  number: string;
+  status: "draft" | "in_transit" | "received" | "cancelled";
+  from_warehouse_id: number;
+  from_name: string;
+  to_warehouse_id: number;
+  to_name: string;
+  created_at: string;
+  shipped_at: string | null;
+  received_at: string | null;
+  lines: number;
+}
+export interface Transfer extends TransferRow {
+  items: { id: number; product_id: number; sku: string; product_name: string; unit: string; batch_code: string | null; quantity: string }[];
+}
