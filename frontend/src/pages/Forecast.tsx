@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Search, Select, useOptions } from "../components/forms";
 import { ErrorNote, Loading, PageHeader, Pager, Table, useSubmit } from "../components/ui";
@@ -21,6 +21,7 @@ const METHODS: Record<string, string> = {
   recent_range: "Recent range",
   weekday_range: "Recent range by weekday",
 };
+const PATTERNS: Record<string, string> = { smooth: "Steady sales", intermittent: "Sold now and then", erratic: "Quantities vary a lot", lumpy: "Rare and uneven" };
 const HISTORY = "#008a70";
 const AHEAD = "#c2620a";
 const units = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: v < 10 ? 1 : 0 });
@@ -49,7 +50,8 @@ export default function Forecast() {
   return (
     <>
       <PageHeader title="Demand forecast">
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link className="btn-plain" to="/forecast/events">Festivals and promotions</Link>
           <Select hideLabel label="Forecast by" options={Object.entries(GRAINS).map(([value, label]) => ({ value, label }))} value={grain} onChange={(e) => setParams({ grain: e.target.value }, { replace: true })} />
           {me.can("forecasts:write") && (
             <button type="button" className="btn-primary" disabled={!ready || !enough || running || start.busy} onClick={make}>
@@ -74,6 +76,7 @@ export default function Forecast() {
                 : `A ${GRAINS[grain].toLowerCase()} forecast needs ${data.periods_needed} complete ${grain}s of sales, so that it can be tested. There are ${data.periods}. Past sales can be added with Import data.`}
             </p>
           )}
+          {data.latest && data.plans_changed && !running && <p className="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-950">Your festivals and promotions have changed since this forecast was made. Update it to include them.</p>}
           {data.latest && <Result key={data.latest.id} run={data.latest} />}
         </>
       )}
@@ -110,6 +113,11 @@ function Result({ run }: { run: ForecastRun }) {
       <p className="mb-4 text-sm text-muted">
         Uses orders until {formatDate(run.trained_until)}. Made {formatTime(run.finished_at ?? run.created_at, company.timezone)}.
       </p>
+      {metrics.events.length > 0 && (
+        <p className="mb-4 text-sm text-muted">
+          Includes what you entered for {metrics.events.map((e) => `${e.name} (${e.change < 0 ? "" : "+"}${Math.round(e.change * 100)}%, ${formatDate(e.starts)} to ${formatDate(e.ends)})`).join(", ")}.
+        </p>
+      )}
       {old && <p className="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-950">This forecast is based on old sales. Add the latest orders, then update it.</p>}
       <div className="mb-6 flex flex-wrap gap-3">
         <Search label="Search products" value={list.get("q")} onChange={(v) => list.set("q", v)} />
@@ -162,6 +170,8 @@ function Result({ run }: { run: ForecastRun }) {
                 { head: "Warehouse", cell: (r) => r.warehouse_name },
                 { head: `Ordered, ${before}`, number: true, cell: (r) => units(r.before) },
                 { head: `Expected, ${next}`, number: true, cell: (r) => units(r.expected) },
+                { head: "Trend, 12 weeks", cell: (r) => trendText(r) },
+                { head: "Sales pattern", cell: (r) => (r.pattern ? PATTERNS[r.pattern] : "Too few sales") },
               ]}
             />
             <Pager page={list.data.page} size={list.data.size} total={list.data.total} onPage={(p) => list.set("page", String(p))} />
@@ -207,11 +217,17 @@ function Result({ run }: { run: ForecastRun }) {
           <p className="mt-3 text-muted">Lower is better. The error is the root mean square error divided by average demand; the loss is the pinball loss divided by demand.</p>
         </details>
         <p className="mt-4 max-w-3xl text-muted">
-          Festivals, planned offers and price changes are not known to the forecast. Daily, weekly and monthly forecasts are made separately, so their totals differ.
+          Festivals and promotions change the forecast only by the percentage you enter, so the tests above do not cover them. Price changes are not known to it. Daily, weekly and monthly forecasts are made separately, so their totals differ.
         </p>
       </section>
     </>
   );
+}
+
+function trendText({ trend, trend_per_week: rate }: ForecastRow) {
+  if (!trend) return <span className="text-muted">Not known</span>;
+  if (trend === "steady") return "No clear trend";
+  return `${trend === "rising" ? "Rising" : "Falling"}, ${Math.abs((rate ?? 0) * 100).toFixed(1)}% a week`;
 }
 
 interface Point {

@@ -192,6 +192,7 @@ export interface ForecastRun {
   created_at: string;
   finished_at: string | null;
   metrics: {
+    events: { id: number; name: string; starts: string; ends: string; change: number }[]; // planned festivals and promotions in it
     mean: MethodScores<{ rmse: number; wape: number; bias: number }>[]; // best first
     band: MethodScores<{ pinball: number; below_p10: number; within_p90: number }>[];
     history_from: string;
@@ -205,6 +206,7 @@ export interface ForecastRun {
 export interface ForecastSummary {
   latest: ForecastRun | null;
   newest: (Omit<ForecastRun, "metrics"> & { metrics: ForecastRun["metrics"] | null }) | null;
+  plans_changed: boolean; // events were added, changed or removed since
   periods: number;
   periods_needed: number;
 }
@@ -217,6 +219,33 @@ export interface ForecastRow {
   unit: string;
   expected: number;
   before: number;
+  pattern: "smooth" | "intermittent" | "erratic" | "lumpy" | null;
+  trend: "rising" | "falling" | "steady" | null;
+  trend_per_week: number | null;
+}
+export interface DemandEvent {
+  id: number;
+  kind: "festival" | "promotion";
+  name: string;
+  starts: string;
+  ends: string;
+  category_id: number | null;
+  product_id: number | null;
+  scope: string;
+  expected_change: number | null;
+  effect: { units: number; usual_units: number; change: number; sales_change: number; days_compared: number; shared: string[] } | null;
+}
+export interface Festival {
+  name: string;
+  day: string;
+  starts: string;
+  ends: string;
+}
+export interface Seasons {
+  date_from: string | null;
+  date_to: string | null;
+  weekdays: { key: number; index: number }[];
+  months: { start: string; index: number }[];
 }
 export interface ForecastSeries {
   history: { start: string; ordered: number; short: number }[];
@@ -400,6 +429,12 @@ export interface ProfitReport {
   totals: ProfitFigures;
   rows: ProfitFigures[];
   more: boolean;
+  purchased: string;
+  orders_placed: number | null; // not known per category, product or retailer
+  ordering_cost: string | null;
+  missed_units: string;
+  missed_sales: string;
+  missed_profit: string;
   delivered_without_route: number;
 }
 export interface StockValue {
@@ -454,6 +489,14 @@ export interface StockReport {
 export interface SupplierPerformance {
   supplier_id: number; supplier_name: string; orders: number; completed: number; on_time: number; overdue: number; delay_rate: number | null;
   days_taken: number | null; worst_delay: number | null; fill_rate: number | null; damage_rate: number | null; bought: number | null;
+}
+export interface PolicyResult {
+  name: "yours" | "supplysense"; demand: number; supplied: number; stock_value: number; purchase_orders: number;
+  ordering: number | null; holding: number | null; missed_profit: number; total: number | null;
+}
+export interface PolicyReport {
+  date_from: string; date_to: string; products: number; left_out: number; runs: number; cheaper_runs: number | null; results: PolicyResult[];
+  service_level: number; review_days: number;
 }
 export interface WarehousePerformance {
   warehouse_id: number; warehouse_name: string; capacity_m3: number; used_m3: number; used: number; unmeasured: number; orders: number;

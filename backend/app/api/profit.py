@@ -7,6 +7,9 @@
   - stock losses     damage, expiry and count corrections, by the day they were booked
   = profit           before rent, salaries and other overheads
 
+The cost of placing orders and the profit missed because something was not in stock are shown beside it, not subtracted: the
+first is mostly working time that is paid anyway, the second never happened.
+
 Sales without a known cost are counted beside the profit, never inside it, unless the user asks for an estimate.
 """
 from datetime import date, timedelta
@@ -18,7 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy import Date, case, cast, func, literal_column, select
 
 from ..core.errors import ApiError
-from ..models import (Category, DeliveryItem, DeliveryOrder, DeliveryRoute, InventoryTransaction, Product, Retailer, SalesOrder,
+from ..models import (Category, DeliveryItem, DeliveryOrder, DeliveryRoute, InventoryTransaction, Product, PurchaseOrder, Retailer, SalesOrder,
                       SalesOrderItem, SalesReturn, User, Warehouse, WarehouseInventory)
 from ..services import orders
 from ..services.stock import today
@@ -50,6 +53,12 @@ class ProfitReport(BaseModel):
     totals: ProfitRow
     rows: list[ProfitRow]
     more: bool
+    purchased: Decimal                       # goods received in the period, at what was paid. Not a cost until they are sold
+    orders_placed: int | None                # purchase orders; not known per category, product or retailer
+    ordering_cost: Decimal | None            # with the cost of one order from Settings
+    missed_units: Decimal                    # ordered by retailers but not supplied
+    missed_sales: Decimal                    # their value after discount, before GST
+    missed_profit: Decimal                   # less the goods cost, today's where the cost of the sale is not known
     delivered_without_route: int             # orders in the period whose delivery cost is not known
 
 
@@ -131,6 +140,17 @@ def report(db: Db, group: Literal["day", "month", "product", "category", "retail
     carried = select(trips.c.sales_order_id)
     totals.orders, delivered_without_route = db.execute(
         select(func.count(), func.count().filter(S_only.c.id.not_in(carried))).select_from(S_only)).one()
+    gap, price = I.qty_ordered - I.qty_fulfilled, I.unit_price * (1 - I.discount_rate)
+    missed = db.execute(order_lines(select(*[func.round(func.coalesce(func.sum(x), 0), 2) for x in (
+        gap, gap * price, gap * (price - func.coalesce(I.unit_cost, Product.purchase_cost)))]).select_from(S).join(I, I.order_id == S.id), I.product_id)
+        .where(sold)).one()
+    purchased = db.scalar(select(func.round(func.coalesce(func.sum(T.quantity * T.unit_cost), 0), 2)).join(Product, Product.id == T.product_id)
+                          .join(Warehouse, Warehouse.id == T.warehouse_id)
+                          .where(T.company_id == company, T.txn_type == "PURCHASE_RECEIPT", T.txn_date.between(date_from, date_to), *of_product))
+    placed = None if product_id or category_id or retailer_id else db.scalar(select(func.count()).select_from(PurchaseOrder).where(
+        PurchaseOrder.company_id == company, PurchaseOrder.status.in_(("placed", "partially_received", "received")),
+        PurchaseOrder.order_date.between(date_from, date_to), *given((warehouse_id, lambda v: PurchaseOrder.warehouse_id == v))))
+    each = user.company.order_cost
     for r in (*found, totals):
         for n in names:
             setattr(r, n, round(Decimal(getattr(r, n)), 2))
@@ -148,7 +168,8 @@ def report(db: Db, group: Literal["day", "month", "product", "category", "retail
         found.sort(key=lambda r: (r.profit if worst else -r.profit, -r.all_revenue, r.label))
     cut = found if group in ("day", "month") else found[:LIMIT]
     return ProfitReport(date_from=date_from, date_to=date_to, totals=totals, rows=cut, more=len(cut) < len(found),
-                        delivered_without_route=delivered_without_route)
+                        purchased=purchased, orders_placed=placed, ordering_cost=None if placed is None or each is None else placed * each,
+                        missed_units=missed[0], missed_sales=missed[1], missed_profit=missed[2], delivered_without_route=delivered_without_route)
 
 
 class StockValue(BaseModel):

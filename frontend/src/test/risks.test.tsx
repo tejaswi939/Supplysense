@@ -78,3 +78,25 @@ test("without cost permission no money column appears", async () => {
   expect(screen.queryByText("Value")).toBeNull();
   expect(screen.queryByText("Tied up in excess stock")).toBeNull();
 });
+
+const RULE = { name: "yours", demand: 900, supplied: 0.8, stock_value: 5000, purchase_orders: 12, ordering: 1200, holding: 300, missed_profit: 3600, total: 5100 };
+const POLICY = { date_from: "2026-01-01", date_to: "2026-06-29", products: 40, left_out: 2, runs: 20, cheaper_runs: 18, service_level: 0.95, review_days: 7, results: [RULE, { ...RULE, name: "supplysense", supplied: 0.99, total: 2100 }] };
+test("ordering rules are compared on request, as a simulation", async () => {
+  const calls = start("/reports/ordering", { "GET /performance/policy": POLICY });
+  await userEvent.clear(await screen.findByLabelText("I fill up to, days"));
+  await userEvent.type(screen.getByLabelText("I fill up to, days"), "21");
+  expect(calls.some((c) => c.key === "GET /performance/policy")).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "Compare" }));
+  expect(await screen.findByText("₹3,000.00 less")).toBeVisible();
+  expect(screen.getByText(/cheaper one in 18 of 20 tries/)).toBeVisible();
+  expect(within(screen.getByRole("row", { name: /Demand supplied/ })).getByText("99.0%")).toBeVisible();
+  expect(calls.find((c) => c.key === "GET /performance/policy")!.query.get("fill_to")).toBe("21");
+});
+
+test("no saving is named while a cost is missing", async () => {
+  const unknown = { ordering: null, total: null };
+  start("/reports/ordering", { "GET /performance/policy": { ...POLICY, cheaper_runs: null, results: POLICY.results.map((r) => ({ ...r, ...unknown })) } });
+  await userEvent.click(await screen.findByRole("button", { name: "Compare" }));
+  expect(await screen.findByText(/The total is not known/)).toBeVisible();
+  expect(screen.queryByText(/less|more/, { selector: "strong" })).toBeNull();
+});

@@ -5,7 +5,7 @@ from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .base import Base, Code, Measure, Money, Qty, Rate, Tenant, Updated, check, one_of, tenant_args
+from .base import Base, Code, Measure, Money, Name, Qty, Rate, Tenant, Updated, check, one_of, tenant_args
 
 STOCK_KEYS = {"warehouse_id": "warehouses", "product_id": "products", "batch_id": "batches"}
 TXN_TYPES = ("OPENING", "PURCHASE_RECEIPT", "SALE", "SALE_CANCEL", "RETURN_IN", "DAMAGE", "EXPIRY", "TRANSFER_OUT",
@@ -278,6 +278,22 @@ class ForecastResult(Tenant, Base):
     p50: Mapped[Qty]
     p90: Mapped[Qty]
     mean: Mapped[Qty | None]
+
+
+class DemandEvent(Tenant, Updated, Base):
+    """A festival or promotion, for one product, one category or everything."""
+    __tablename__ = "demand_events"
+    __table_args__ = tenant_args(
+        one_of("kind", ("festival", "promotion")), check("dates", "ends >= starts AND ends - starts <= 92"),
+        check("one_scope", "category_id IS NULL OR product_id IS NULL"), check("change_range", "expected_change >= -1 AND expected_change <= 10"),
+        Index("ix_demand_events_dates", "company_id", "starts"), refs={"category_id": "categories", "product_id": "products"})
+    kind: Mapped[str] = mapped_column(String(10))
+    name: Mapped[Name]
+    starts: Mapped[date]
+    ends: Mapped[date]
+    category_id: Mapped[int | None]
+    product_id: Mapped[int | None]
+    expected_change: Mapped[Rate | None]                                   # entered by the user: 0.3 is 30% more than usual
 
 
 class ReplenishmentRecommendation(Tenant, Updated, Base):

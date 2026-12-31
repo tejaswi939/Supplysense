@@ -179,6 +179,30 @@ def forecasts(y, groups, calendar, s: int, g: Grain) -> tuple[dict, dict]:
     return means, bands
 
 
+def demand_class(daily: np.ndarray) -> str | None:
+    """Syntetos and Boylan: how often something is sold, and how much the quantity varies. None: too few sales to tell."""
+    size = daily[daily > 0]
+    if len(size) < 5:
+        return None
+    rare, uneven = len(daily) / len(size) >= 1.32, (size.std() / size.mean()) ** 2 >= 0.49
+    return {(False, False): "smooth", (True, False): "intermittent", (False, True): "erratic", (True, True): "lumpy"}[rare, uneven]
+
+
+def trend(weekly: np.ndarray) -> tuple[str, float] | None:
+    """(rising, falling or steady; change per week relative to the middle week). Mann-Kendall test: "steady" unless a pattern
+    this clear would come up by chance in fewer than 1 of 100 products. Ties count as neither up nor down."""
+    n = len(weekly)
+    if n < 8 or not np.median(weekly) > 0:
+        return None
+    i, j = np.triu_indices(n, 1)
+    s = np.sign(weekly[j] - weekly[i]).sum()
+    ties = np.unique(weekly, return_counts=True)[1]
+    var = (n * (n - 1) * (2 * n + 5) - (ties * (ties - 1) * (2 * ties + 5)).sum()) / 18
+    z = (s - np.sign(s)) / np.sqrt(var) if var > 0 else 0.0
+    slope = float(np.median((weekly[j] - weekly[i]) / (j - i)) / np.median(weekly))         # Theil-Sen
+    return ("rising" if z > 0 else "falling") if abs(z) > 2.576 else "steady", slope
+
+
 def mean_scores(y: np.ndarray, f: np.ndarray) -> dict[str, float]:
     """Relative to demand, so that companies and periods can be compared."""
     total = y.sum() or 1.0

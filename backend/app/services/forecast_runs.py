@@ -4,6 +4,7 @@ import io
 import logging
 import threading
 import time
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
@@ -91,6 +92,7 @@ class History:
     keys: np.ndarray                # [series, 2]: warehouse, product
     y: np.ndarray                   # [series, period], NaN before the first sale there
     groups: np.ndarray              # [series, 2]: warehouse and category as small numbers
+    category: dict[int, int]        # of each product
 
 
 def load(db: Session, company_id: int, grain: str, s: Span) -> History:
@@ -106,7 +108,7 @@ def load(db: Session, company_id: int, grain: str, s: Span) -> History:
     category = dict(db.execute(select(Product.id, Product.category_id).where(Product.company_id == company_id)).all())
     small = lambda v: np.unique(np.asarray(v, dtype=np.int64), return_inverse=True)[1]  # noqa: E731
     groups = np.stack([small([w for w, _ in keys]), small([category[p] for _, p in keys])], axis=1)
-    return History(np.asarray(keys, dtype=np.int64).reshape(-1, 2), y, groups)
+    return History(np.asarray(keys, dtype=np.int64).reshape(-1, 2), y, groups, category)
 
 
 def calendar(first: date, n: int, grain: str) -> np.ndarray:
@@ -155,6 +157,7 @@ def train(sessions, run_id: int) -> None:
 
 
 def _train(sessions, run_id: int) -> None:
+    from . import events                                # it uses this module
     began = time.monotonic()
     with sessions() as db:
         run = db.get(ForecastRun, run_id)
@@ -162,6 +165,7 @@ def _train(sessions, run_id: int) -> None:
         s = span(db, company, grain)
         s.end = run.trained_until + timedelta(days=1)   # as promised when the run was started
         past = load(db, company.id, grain, s)
+        plans = events.planned(db, company.id, run.trained_until, grain)
         db.commit()
     g, t = fc.GRAINS[grain], s.periods(grain)
     ready = fc.old_enough(past.y, t, g)
@@ -171,9 +175,10 @@ def _train(sessions, run_id: int) -> None:
     found = fc.compare(past.y, past.groups, days, g)
     best_mean, best_band = found["mean"][0]["method"], found["band"][0]["method"]
     means, bands = fc.forecasts(past.y[ready], past.groups[ready], days, t, g)
-    mean, band = means[best_mean], bands[best_band]
     starts = [add(s.end, k, grain) for k in range(g.horizon)]
-    metrics = {"mean": found["mean"], "band": found["band"], "history_from": str(s.first), "periods": t,
+    more = events.factors(plans, past.keys[ready, 1], past.category, starts, grain)
+    mean, band = means[best_mean] * more, bands[best_band] * more
+    metrics = {"events": events.summary(plans), "mean": found["mean"], "band": found["band"], "history_from": str(s.first), "periods": t,
                "tests": [{"date_from": str(add(s.first, o, grain)), "date_to": str(add(s.first, o + g.horizon, grain) - timedelta(days=1))}
                          for o in found["origins"]],
                "series": int(ready.sum()), "too_new": int((~ready).sum()),
@@ -190,6 +195,20 @@ def _train(sessions, run_id: int) -> None:
                                             ForecastRun.status == "done").order_by(ForecastRun.id.desc()).offset(KEEP))
         db.execute(delete(ForecastResult).where(ForecastResult.company_id == company.id, ForecastResult.run_id.in_(old)))
         db.commit()
+
+
+def describe(db: Session, company_id: int, end: date, first: date, *where) -> dict[tuple[int, int], tuple]:
+    """{(warehouse, product): (demand class of the last half year, (trend, change per week) of the last 12 weeks)}"""
+    start = max(first, end - timedelta(days=182))
+    rows = defaultdict(lambda: np.zeros((end - start).days))
+    for w, p, day, ordered, _ in demand(db, company_id, "day", start, end, *where):
+        rows[w, p][(day - start).days] = ordered
+    out = {}
+    for key, daily in rows.items():
+        daily = daily[np.argmax(daily > 0):]            # before the first sale the product may not have been offered
+        weeks = min(12, len(daily) // 7)
+        out[key] = fc.demand_class(daily), fc.trend(daily[len(daily) - 7 * weeks:].reshape(weeks, 7).sum(axis=1)) if weeks else None
+    return out
 
 
 def _save(db: Session, run_id: int, company_id: int, keys, starts, mean, band) -> None:

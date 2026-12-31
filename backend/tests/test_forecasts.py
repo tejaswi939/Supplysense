@@ -47,7 +47,7 @@ def code(r):
 
 
 def test_too_little_history_is_explained(db, shop):
-    assert shop.ok("GET", "/forecasts/summary") == {"latest": None, "newest": None, "periods": 0, "periods_needed": 112}
+    assert shop.ok("GET", "/forecasts/summary") == {"latest": None, "newest": None, "plans_changed": False, "periods": 0, "periods_needed": 112}
     sell(db, shop, [(ago, shop.product, 1, 1) for ago in range(1, 51)])
     r = shop.call("POST", "/forecasts/runs", grain="day")
     assert code(r) == (422, "not_enough_history") and "There are 50." in r.json()["error"]["message"]

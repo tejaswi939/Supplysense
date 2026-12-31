@@ -11,7 +11,7 @@ beforeAll(async () => {
 const COMPANY = { id: 1, name: "Acme", timezone: "Asia/Kolkata", currency: "INR", data_class: "actual" };
 const page = (...items: object[]) => ({ items, total: items.length, page: 1, size: 25 });
 const ROW = { key: "2026-01", label: "2026-01", orders: 2, all_revenue: "2000.00", revenue: "1000.00", estimated_revenue: "0.00", goods_cost: "600.00", gross_profit: "400.00", delivery_cost: "450.00", losses: "80.00", profit: "-130.00", margin: -0.13 };
-const REPORT = { totals: { ...ROW, key: "total", label: "Total" }, rows: [ROW], more: false, delivered_without_route: 1 };
+const REPORT = { totals: { ...ROW, key: "total", label: "Total" }, rows: [ROW], more: false, purchased: "5000.00", orders_placed: 3, ordering_cost: null, missed_units: "2.00", missed_sales: "200.00", missed_profit: "40.00", delivered_without_route: 1 };
 const CHECK = { product_id: 7, sku: "TEA", product_name: "Assam Tea", recorded: "80.00", last_paid: "88.00", last_date: "2026-01-05" };
 function start(reply: (query: URLSearchParams) => object, checks: object[] = [], permissions = ["catalog:read", "catalog:write", "sales:read", "analytics:read"]) {
   const calls: { key: string; query: URLSearchParams; body: any }[] = [];
@@ -41,7 +41,10 @@ test("a loss is shown as one, and unknown costs are named", async () => {
   expect(statement.getByText("-13.0%")).toBeVisible();
   expect(screen.getByText(/goods cost of ₹1,000.00 of ₹2,000.00 net revenue is not known/)).toBeVisible();
   expect(screen.getByText(/1 order was sent without a delivery route/)).toBeVisible();
-  expect(await screen.findByText("Not known")).toBeVisible();
+  const beside = within(screen.getByRole("region", { name: "Not in the profit" }));
+  expect(beside.getByText("Placing 3 purchase orders").nextSibling).toHaveTextContent("Not known");
+  expect(beside.getByText("₹40.00")).toBeVisible();
+  expect(await screen.findAllByText("Not known")).toHaveLength(2); // and the holding cost
 });
 
 test("without any known cost no profit is claimed", async () => {

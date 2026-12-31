@@ -7,7 +7,7 @@ from sqlalchemy import Float, func, or_, select, tuple_
 
 from ..core.errors import ApiError
 from ..models import ForecastResult, ForecastRun, Product, SalesOrder, SalesOrderItem, User, Warehouse
-from ..services import forecast_runs as runs
+from ..services import events, forecast_runs as runs
 from ..services.audit import record
 from ..services.forecasting import GRAINS, periods_needed
 from .deps import Db, Paging, Sessions, given, require
@@ -51,7 +51,18 @@ class Test(BaseModel):
     date_to: date
 
 
+class PlannedEvent(BaseModel):
+    id: int
+    name: str
+    starts: date
+    ends: date
+    category_id: int | None
+    product_id: int | None
+    change: float
+
+
 class Metrics(BaseModel):
+    events: list[PlannedEvent] = []      # planned festivals and promotions in this forecast
     mean: list[MeanMethod]               # best first
     band: list[BandMethod]
     history_from: date
@@ -77,6 +88,7 @@ class RunOut(Output):
 class Summary(BaseModel):
     latest: RunOut | None                # what the page shows
     newest: RunOut | None                # may still be running, or have failed
+    plans_changed: bool                  # events were added, changed or removed since
     periods: int                         # complete periods of sales available now
     periods_needed: int
 
@@ -90,6 +102,9 @@ class ForecastRow(BaseModel):
     unit: str
     expected: float                      # sum of the mean demand over the horizon
     before: float                        # ordered in as many periods before the forecast
+    pattern: Literal["smooth", "intermittent", "erratic", "lumpy"] | None        # None: too few sales to tell
+    trend: Literal["rising", "falling", "steady"] | None
+    trend_per_week: float | None
 
 
 class Past(BaseModel):
@@ -117,7 +132,9 @@ def summary(db: Db, grain: GrainName = "day", user: User = require("forecasts:re
     newest = db.scalar(select(ForecastRun).where(ForecastRun.company_id == user.company_id, ForecastRun.grain == grain)
                        .order_by(ForecastRun.id.desc()).limit(1).execution_options(populate_existing=True))
     span = runs.span(db, user.company, grain)
-    return Summary(latest=runs.latest(db, user.company_id, grain), newest=newest,
+    latest = runs.latest(db, user.company_id, grain)
+    plans = events.summary(events.planned(db, user.company_id, latest.trained_until, grain)) if latest else []
+    return Summary(latest=latest, plans_changed=bool(latest) and plans != latest.metrics.get("events", []), newest=newest,
                    periods=span.periods(grain) if span else 0, periods_needed=periods_needed(GRAINS[grain]))
 
 
@@ -161,7 +178,14 @@ def list_forecasts(db: Db, paging: Paging, grain: GrainName = "day", q: Annotate
     before: dict[tuple, float] = {}
     for w, p, _, ordered, _ in runs.demand(db, user.company_id, grain, runs.add(end, -run.horizon, grain), end, keys):
         before[w, p] = before.get((w, p), 0) + ordered
-    return PageOut(items=[ForecastRow(**r, before=before.get((r["warehouse_id"], r["product_id"]), 0)) for r in rows],
+    about = runs.describe(db, user.company_id, end, date.fromisoformat(run.metrics["history_from"]), keys) if rows else {}
+
+    def view(r):
+        key = r["warehouse_id"], r["product_id"]
+        pattern, trend = about.get(key, (None, None))
+        return ForecastRow(**r, before=before.get(key, 0), pattern=pattern, trend=trend and trend[0], trend_per_week=trend and round(trend[1], 4))
+
+    return PageOut(items=[view(r) for r in rows],
                    total=total, page=paging.page, size=paging.size)
 
 

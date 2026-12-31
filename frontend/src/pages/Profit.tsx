@@ -44,7 +44,10 @@ export default function Profit() {
           )}
           {Number(t.estimated_revenue) > 0 && <p role="status" className="mb-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-950">Partly an estimate: for {formatMoney(t.estimated_revenue)} of net revenue the goods cost is today's purchase cost, not what was paid then.</p>}
           <div className="mb-6 grid items-start gap-6 lg:grid-cols-[22rem_1fr]">
-            <Statement t={t} />
+            <div className="space-y-6">
+              <Statement t={t} />
+              <Beside data={data} />
+            </div>
             {data.rows.length > 0 && (
               <figure className="card p-5">
                 <figcaption className="mb-4 text-sm font-medium">Profit by {GROUPS[group].toLowerCase()}{!time && data.rows.length > 10 ? `, ${worst ? "lowest" : "top"} 10` : ""}</figcaption>
@@ -79,6 +82,23 @@ export default function Profit() {
       <Costs />
       <Stock />
     </>
+  );
+}
+
+/** Real, but not part of the profit: buying is not a cost until the goods are sold, and missed sales never happened. */
+function Beside({ data }: { data: ProfitReport }) {
+  const lines: [string, string][] = [
+    ["Goods received", formatMoney(data.purchased)],
+    ...(data.orders_placed === null ? [] : [[`Placing ${formatCount(data.orders_placed)} purchase orders`, data.ordering_cost === null ? "Not known" : formatMoney(data.ordering_cost)] as [string, string]]),
+    ["Sales missed, not in stock", formatMoney(data.missed_sales)],
+    ["Profit missed with them", formatMoney(data.missed_profit)],
+  ];
+  return (
+    <section aria-label="Not in the profit" className="card p-5 text-sm">
+      <h2 className="mb-2 font-semibold">Not in the profit</h2>
+      <dl>{lines.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-1"><dt>{k}</dt><dd className="tabular-nums">{v}</dd></div>)}</dl>
+      {data.orders_placed !== null && data.ordering_cost === null && <p className="mt-2 text-muted">Enter the cost of one purchase order under <Link className="text-brand underline underline-offset-4" to="/settings/business">Settings</Link>.</p>}
+    </section>
   );
 }
 

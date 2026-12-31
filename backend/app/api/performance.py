@@ -1,12 +1,13 @@
 from datetime import date, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
+from ..core.errors import ApiError
 from ..models import Alert, Category, Product, PurchaseOrder as PO, User, Warehouse
-from ..services import forecast_runs, performance
+from ..services import forecast_runs, performance, policy
 from ..services.stock import owned, today
 from . import sales
 from .deps import Db, given, permissions_of, require
@@ -96,6 +97,40 @@ def _hide(rows: list[dict], user: User, *names: str) -> list[dict]:
 
 def _filters(warehouse_id, category_id, product_id):
     return given((warehouse_id, lambda v: Warehouse.id == v), (category_id, lambda v: Category.id == v), (product_id, lambda v: Product.id == v))
+
+
+class PolicyResult(BaseModel):
+    name: Literal["yours", "supplysense"]
+    demand: float                            # units
+    supplied: float                          # share of the demand
+    stock_value: float                       # average
+    purchase_orders: float
+    ordering: float | None                   # None: the cost of one order is not entered
+    holding: float | None                    # None: a warehouse has no yearly holding cost
+    missed_profit: float
+    total: float | None
+
+
+class PolicyReport(BaseModel):
+    date_from: date
+    date_to: date
+    products: int                            # per warehouse
+    left_out: int                            # too new, or no supplier with a known lead time
+    runs: int
+    cheaper_runs: int | None                 # in how many of them the second rule cost less
+    results: list[PolicyResult]
+    service_level: float
+    review_days: int
+
+
+@router.get("/performance/policy")
+def policy_report(db: Db, order_below: Annotated[int, Query(ge=0, le=180)] = 7, fill_to: Annotated[int, Query(ge=1, le=365)] = 30,
+                  check_every: Annotated[int, Query(ge=1, le=60)] = 7, days: Annotated[int, Query(ge=60, le=365)] = 180, warehouse_id: int | None = None,
+                  user: User = require("analytics:read")) -> PolicyReport:
+    """Two ways to order, tried on the same past demand. A simulation, not what happened."""
+    if fill_to <= order_below:
+        raise ApiError(422, "invalid_rule", "Fill up to more days than you order at.", fields={"fill_to": "Must be higher"})
+    return PolicyReport(**policy.compare(db, user.company, order_below, fill_to, check_every, days, warehouse_id))
 
 
 @router.get("/performance/stock")

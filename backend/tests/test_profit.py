@@ -158,3 +158,22 @@ def test_only_for_roles_that_may_see_profit(shop, register):
             assert shop.call("GET", path, h).status_code == 403
     other = register("Other", "o@other.example")
     assert profit(shop, headers=other)["totals"]["orders"] == 0 and shop.call("GET", "/profit/stock", other).json() == []
+
+
+def test_costs_shown_beside_the_profit(shop):
+    supplier = shop.ok("POST", "/suppliers", code="S1", name="Estate")["id"]
+    o = shop.ok("POST", "/purchase-orders", supplier_id=supplier, warehouse_id=shop.wh, items=[{"product_id": shop.product, "quantity": "10", "unit_cost": "70"}])
+    shop.ok("POST", f"/purchase-orders/{o['id']}/place")
+    line = shop.ok("GET", f"/purchase-orders/{o['id']}")["items"][0]["id"]
+    shop.ok("POST", f"/purchase-orders/{o['id']}/receive", idempotency_key="k-000001", lines=[{"order_item_id": line, "quantity": "6"}])
+    sale = shop.order("8")
+    assert shop.step(sale, "confirm", allow_partial=True).status_code == 200
+    assert shop.step(sale, "dispatch").status_code == 200
+    r = profit(shop)
+    assert (r["purchased"], r["orders_placed"], r["ordering_cost"]) == ("420.00", 1, None)
+    # 2 of 8 could not be supplied: 100 each, and 80 is what they would have cost
+    assert (r["missed_units"], r["missed_sales"], r["missed_profit"]) == ("2.00", "200.00", "40.00")
+    shop.ok("PATCH", "/company", order_cost="150")
+    assert profit(shop)["ordering_cost"] == "150.00"
+    by_product = profit(shop, f"?product_id={shop.product}")
+    assert (by_product["orders_placed"], by_product["ordering_cost"], by_product["purchased"]) == (None, None, "420.00")
