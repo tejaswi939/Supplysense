@@ -1,0 +1,21 @@
+{
+  "dataset": "weather",
+  "title": "Open-Meteo historical weather",
+  "source": "https://open-meteo.com/en/docs/historical-weather-api",
+  "license": "CC BY 4.0 data; free API tier is non-commercial",
+  "classification": "inferred",
+  "intended_use": "Weather-related demand and logistics risk",
+  "known_limitations": [
+    "Reanalysis model output on a grid",
+    "not station readings."
+  ],
+  "download_date": "2026-12-31T15:23:58+00:00",
+  "dataset_version": "as served",
+  "original_archive": null,
+  "files": {
+    "weather_daily.csv": {
+      "bytes": 40892,
+      "sha256": "be60fd9412670e0d1873eb5792af38d1f603c3e2ae89112a29f40e06f12e8416"
+    }
+  }
+}

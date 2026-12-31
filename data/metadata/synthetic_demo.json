@@ -1,0 +1,207 @@
+{
+  "dataset": "synthetic_demo",
+  "title": "SYNTHETIC distributor operations",
+  "source": "scripts/generate_synthetic_data.py",
+  "license": "Project-owned",
+  "classification": "synthetic",
+  "download_date": "2026-12-31T14:38:31+00:00",
+  "seed": 42,
+  "counts": {
+    "companies": 1,
+    "warehouses": 3,
+    "retailers": 40,
+    "products": 120,
+    "suppliers": 10,
+    "vehicles": 9,
+    "drivers": 12
+  },
+  "period": {
+    "start": "2025-10-01",
+    "days": 365
+  },
+  "stats": {
+    "orders_waiting_for_a_vehicle_at_end": 0
+  },
+  "intended_use": "Demonstration and testing of the application",
+  "known_limitations": [
+    "Demand, prices, costs and lead times are assumptions, not observations.",
+    "Do not report model or business results on this data as real performance."
+  ],
+  "rows": {
+    "companies": 1,
+    "warehouses": 3,
+    "retailers": 40,
+    "products": 120,
+    "suppliers": 10,
+    "supplier_contracts": 120,
+    "vehicles": 9,
+    "drivers": 12,
+    "fuel_prices": 730,
+    "holding_costs": 360,
+    "purchase_orders": 4848,
+    "purchase_order_lines": 6815,
+    "batches": 7046,
+    "sales_orders": 4184,
+    "sales_order_lines": 140843,
+    "delivery_orders": 3200,
+    "delivery_stops": 4860,
+    "stock_transfers": 133,
+    "stock_returns": 1690,
+    "damaged_goods": 1565,
+    "inventory_transactions": 150499
+  },
+  "files": {
+    "batches.parquet": {
+      "bytes": 80138,
+      "sha256": "8ce82786485e247a19b33a380edbe7548c73ce94906ce090ab9f09183a698146"
+    },
+    "companies.parquet": {
+      "bytes": 632,
+      "sha256": "b63e5b4d564c64dd51d63d381ad17f8dffe686b7122e6ce99b4fc4a6b690a10e"
+    },
+    "config_used.yaml": {
+      "bytes": 2769,
+      "sha256": "74761bc03c8cc62f915c403d02e5d2b9a87508e1ddc2d1ae1ce0f68641357906"
+    },
+    "damaged_goods.parquet": {
+      "bytes": 13627,
+      "sha256": "807ab3466b05e533efd7768340c10e980025cdc07d45171bfffc683b969d454d"
+    },
+    "delivery_orders.parquet": {
+      "bytes": 75025,
+      "sha256": "329f049b389fc23a373c727c8324ca67310903a080163da693803cbec2bdf556"
+    },
+    "delivery_stops.parquet": {
+      "bytes": 86706,
+      "sha256": "2ed6a77ed313832f50cc3b6812a8f854041c754737f3e9015ac6eab51a87d814"
+    },
+    "drivers.parquet": {
+      "bytes": 1172,
+      "sha256": "b993e2501b12d9e374b3aa8447104b1cee73fa43a39464fcbcdbd90013a9edb3"
+    },
+    "fuel_prices.parquet": {
+      "bytes": 4723,
+      "sha256": "2a841b2149582dcb2f7e514547cf9d762d29523d5adc8449c54351c4fb4165ef"
+    },
+    "holding_costs.parquet": {
+      "bytes": 4711,
+      "sha256": "5efcbe4991545f420fc28165abd47d4c029bb4f158598448ece11f2b8f9c5468"
+    },
+    "inventory_transactions.parquet": {
+      "bytes": 866607,
+      "sha256": "79589349b1e203763e098d7cf1675f928972d7ffa045117bd8f1a76a7074b488"
+    },
+    "products.parquet": {
+      "bytes": 7497,
+      "sha256": "684de7b6baba40422d2f71277a5df1385b2c921c0083c291c936b97e23af7a8b"
+    },
+    "purchase_order_lines.parquet": {
+      "bytes": 72770,
+      "sha256": "bff7155d2df67e41b231c118cb646180e7cc796326f35a760238660550706ff4"
+    },
+    "purchase_orders.parquet": {
+      "bytes": 36235,
+      "sha256": "416a0273a74f84b8baf9db8eacc0466d24c3c09db8a36a6d5e5f78cc25b4f046"
+    },
+    "retailers.parquet": {
+      "bytes": 3663,
+      "sha256": "95257de71d0af1b188dc33ce6e755a329f089a01ccf6addbf259a35f3934802e"
+    },
+    "sales_order_lines.parquet": {
+      "bytes": 621208,
+      "sha256": "5309dd8c487690390fd44f4e6032286f8102f3a2c4f55093d87153fd02712a34"
+    },
+    "sales_orders.parquet": {
+      "bytes": 20313,
+      "sha256": "9d930a510a58ab9b703a1da6337fa58af40e8808df6d83cfab9974d0254bbfb4"
+    },
+    "stock_returns.parquet": {
+      "bytes": 15567,
+      "sha256": "9c5195d904a88045fdb68a59462370511cda163e3c8ae6e55857e39e11803d3b"
+    },
+    "stock_transfers.parquet": {
+      "bytes": 3289,
+      "sha256": "02edbbbd25f2644b13724f620406c32d92ad701491babe1a00ea524b456b3641"
+    },
+    "supplier_contracts.parquet": {
+      "bytes": 3471,
+      "sha256": "2202f26c791e636e404b312326a7fb424444a9ddc7a392947de6361d255c1b30"
+    },
+    "suppliers.parquet": {
+      "bytes": 1314,
+      "sha256": "2bde8eb0d7cbd351c6c06a188d085742b76bd3997fa2122381abccfdc4ef11de"
+    },
+    "SYNTHETIC_DATA_NOTICE.txt": {
+      "bytes": 162,
+      "sha256": "119dc6b97cbc6c37e75055274f8e68aafe2c3dfe3c0a8b5e58df0884a2ba5612"
+    },
+    "vehicles.parquet": {
+      "bytes": 1828,
+      "sha256": "f75bc8c4d71486e310bad0bf3d7616d5459546d8573d8338e1dd9f83f69e2ab9"
+    },
+    "warehouses.parquet": {
+      "bytes": 1561,
+      "sha256": "b531a4fa5d74b498feaaf750b265dc7da0042588872b1f36ea9b1323f7af9636"
+    }
+  },
+  "quality": {
+    "checked_at": "2026-12-31T15:36:50+00:00",
+    "files": [],
+    "rules": [
+      {
+        "rule": "stock per warehouse, product and batch never goes below zero",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "sales ledger equals fulfilled quantity",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "receipt ledger equals received quantity",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "nothing is sold after expiry",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "returns do not exceed the units sold",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "no trip exceeds vehicle weight or volume",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "trip totals equal their stops",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "stock volume stays within warehouse capacity",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "transfers out equal transfers in or in transit",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      }
+    ]
+  }
+}

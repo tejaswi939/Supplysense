@@ -1,0 +1,483 @@
+{
+  "dataset": "dataco",
+  "title": "DataCo SMART Supply Chain",
+  "source": "https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis",
+  "license": "CC0 Public Domain (as declared on the Kaggle page)",
+  "classification": "observed",
+  "intended_use": "Delivery-delay prediction, shipping performance, fulfilment, logistics risk, profitability",
+  "known_limitations": [
+    "Shipping duration is warehouse-to-customer, NOT supplier procurement lead time.",
+    "Raw file holds personal data; only the processed files are safe to use.",
+    "Lateness is almost fully set by shipping mode. Every shipped First Class order is late (scheduled 1 day, takes 2), and within Second and Standard Class the real days are spread nearly evenly, so other features carry little signal.",
+    "From October 2017 orders drop from about 3 lines to 1 and the product range changes; the test split falls in this period."
+  ],
+  "download_date": "2026-12-31T14:31:42+00:00",
+  "dataset_version": "Kaggle current version at download date",
+  "original_archive": {
+    "name": "dataco-smart-supply-chain-for-big-data-analysis.zip",
+    "bytes": 26920609,
+    "sha256": "96f3a04ce2e5384248b393f20221ab9d16b33f94b9af72439170e8e220d7b0b1"
+  },
+  "files": {
+    "DataCoSupplyChainDataset.csv": {
+      "bytes": 95910149,
+      "sha256": "fa6d022ed437155e1a2f0378710602848703c8a7f203f7ff5d77805bf8480aa6"
+    },
+    "DescriptionDataCoSupplyChain.csv": {
+      "bytes": 3444,
+      "sha256": "9828e34669bd6d77e3b4463364cc44a5d52446b5e246fc258758cfe592566c4b"
+    }
+  },
+  "cleaned_at": "2026-12-31T14:40:42+00:00",
+  "cleaning_history": [
+    {
+      "operation": "decoded as Windows-1252",
+      "rows": 180519
+    },
+    {
+      "operation": "removed personal data: Customer Email, Customer Password, Customer Fname, Customer Lname, Customer Street, Customer Zipcode, Latitude, Longitude",
+      "rows": 180519
+    },
+    {
+      "operation": "replaced Customer Id with customer_key (pseudonymous, not anonymous)",
+      "rows": 180519
+    },
+    {
+      "operation": "removed empty, constant or exactly duplicated columns: Product Description, Product Image, Product Status, Order Zipcode (86% empty), Benefit per order, Sales per customer, Product Card Id, Product Category Id, Product Price",
+      "rows": 180519
+    },
+    {
+      "operation": "set a misaligned Customer State to missing",
+      "rows": 3
+    },
+    {
+      "operation": "no rows removed",
+      "rows": 0
+    }
+  ],
+  "preprocessed_at": "2026-12-31T14:40:45+00:00",
+  "transformation_history": {
+    "rows": 62897,
+    "split": "train to 2017-03-16, valid to 2017-09-05, then test",
+    "transformations": [
+      "one row per order",
+      "cancelled shipments excluded (no outcome)",
+      "left out as leakage: days_for_shipping_real, delivery_status, shipping_ts, order_status, order_profit_per_order"
+    ]
+  },
+  "quality": {
+    "checked_at": "2026-12-31T15:36:45+00:00",
+    "files": [
+      {
+        "file": "DataCoSupplyChainDataset.csv",
+        "bytes": 95910149,
+        "rows": 180519,
+        "columns": 53,
+        "fields": {
+          "Type": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Days for shipping (real)": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 6,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Days for shipment (scheduled)": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 4,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Benefit per order": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": -4274.97998,
+            "max": 911.7999878,
+            "negative": 33784,
+            "outliers": 7973
+          },
+          "Sales per customer": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 7.489999771,
+            "max": 1939.98999,
+            "negative": 0,
+            "outliers": 467
+          },
+          "Delivery Status": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Late_delivery_risk": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 1,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Category Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 2,
+            "max": 76,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Category Name": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer City": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer Country": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer Email": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer Fname": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Customer Lname": {
+            "type": "VARCHAR",
+            "missing": 8
+          },
+          "Customer Password": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer Segment": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer State": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer Street": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Customer Zipcode": {
+            "type": "DOUBLE",
+            "missing": 3,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Department Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 2,
+            "max": 12,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Department Name": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Latitude": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "negative": 9,
+            "outliers": 0
+          },
+          "Longitude": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "negative": 180414,
+            "outliers": 96
+          },
+          "Market": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Order City": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Order Country": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Order Customer Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "negative": 0,
+            "outliers": 0
+          },
+          "order date (DateOrders)": {
+            "type": "TIMESTAMP",
+            "missing": 0,
+            "min": "2015-01-01 00:00:00",
+            "max": "2018-01-31 23:38:00"
+          },
+          "Order Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 77204,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Order Item Cardprod Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 19,
+            "max": 1363,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Order Item Discount": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 0.0,
+            "max": 500.0,
+            "negative": 0,
+            "outliers": 547
+          },
+          "Order Item Discount Rate": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 0.0,
+            "max": 0.25,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Order Item Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 180519,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Order Item Product Price": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 9.989999771,
+            "max": 1999.98999,
+            "negative": 0,
+            "outliers": 467
+          },
+          "Order Item Profit Ratio": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": -2.75,
+            "max": 0.5,
+            "negative": 33784,
+            "outliers": 8684
+          },
+          "Order Item Quantity": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 5,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Sales": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 9.989999771,
+            "max": 1999.98999,
+            "negative": 0,
+            "outliers": 467
+          },
+          "Order Item Total": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 7.489999771,
+            "max": 1939.98999,
+            "negative": 0,
+            "outliers": 467
+          },
+          "Order Profit Per Order": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": -4274.97998,
+            "max": 911.7999878,
+            "negative": 33784,
+            "outliers": 7973
+          },
+          "Order Region": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Order State": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Order Status": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Order Zipcode": {
+            "type": "DOUBLE",
+            "missing": 155679,
+            "min": 1040.0,
+            "max": 99301.0,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Product Card Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 19,
+            "max": 1363,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Product Category Id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 2,
+            "max": 76,
+            "negative": 0,
+            "outliers": 0
+          },
+          "Product Description": {
+            "type": "VARCHAR",
+            "missing": 180519
+          },
+          "Product Image": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Product Name": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "Product Price": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 9.989999771,
+            "max": 1999.98999,
+            "negative": 0,
+            "outliers": 467
+          },
+          "Product Status": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 0,
+            "negative": 0
+          },
+          "shipping date (DateOrders)": {
+            "type": "TIMESTAMP",
+            "missing": 0,
+            "min": "2015-01-03 00:00:00",
+            "max": "2018-02-06 22:14:00"
+          },
+          "Shipping Mode": {
+            "type": "VARCHAR",
+            "missing": 0
+          }
+        },
+        "missing_cells": 336209,
+        "key": [
+          "Order Item Id"
+        ],
+        "duplicate_keys": 0,
+        "date_range": [
+          "2015-01-01 00:00:00",
+          "2018-02-06 22:14:00"
+        ]
+      },
+      {
+        "file": "DescriptionDataCoSupplyChain.csv",
+        "bytes": 3444,
+        "rows": 52,
+        "columns": 2,
+        "fields": {},
+        "missing_cells": 0
+      }
+    ],
+    "rules": [
+      {
+        "rule": "dates parse",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "ship date is not before order date",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "shipping days equal the two dates",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "sales = quantity x price",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "total = sales - discount",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "quantity and price above zero",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "late flag matches real > scheduled days, except cancelled shipments",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "cancelled shipments have no delivery outcome",
+        "bad": 7754,
+        "severity": "warn",
+        "note": "Excluded from the delay model, kept in the clean file."
+      },
+      {
+        "rule": "orders with a loss",
+        "bad": 33784,
+        "severity": "warn",
+        "note": "Legitimate: discounts and losses. Kept."
+      },
+      {
+        "rule": "customer state is a two-letter code",
+        "bad": 3,
+        "severity": "warn",
+        "note": "Address fields shifted by one column; state set to missing."
+      },
+      {
+        "rule": "order mix is stable over time",
+        "bad": 4,
+        "severity": "warn",
+        "note": "From 2017-10 orders average 1.02 lines instead of 3.00 and the product range changes. A chronological test split falls in this period, so scores will partly reflect the shift."
+      }
+    ]
+  }
+}

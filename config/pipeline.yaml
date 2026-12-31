@@ -1,0 +1,27 @@
+# Preprocessing settings. Splits are always chronological: train < valid < test.
+m5:
+  horizon_days: 28
+  stores: null          # e.g. [CA_1] while developing; null processes all ten, one at a time
+  max_items: null       # e.g. 200 while developing
+  adi_cutoff: 1.32      # Syntetos-Boylan demand classes
+  cv2_cutoff: 0.49
+favorita:
+  horizon_days: 16      # same length as the Kaggle test period
+dataco:
+  train_share: 0.70     # by date, whole days
+  valid_share: 0.15
+olist:
+  train_share: 0.70
+  valid_share: 0.15
+online_retail:
+  holdout_days: 56
+forecast:
+  store: CA_1
+  fit_days: 365          # most recent days used to fit; more needs more memory and time
+  quantiles: [0.1, 0.5, 0.9]
+  max_trees: 500
+  early_stopping: 30
+  params: {learning_rate: 0.08, num_leaves: 63, min_data_in_leaf: 200, feature_fraction: 0.8, bagging_fraction: 0.8, bagging_freq: 1}
+  smoothing: 0.1         # fixed in advance for exponential smoothing and TSB, not tuned
+  num_threads: 4
+  seed: 42

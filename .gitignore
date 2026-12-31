@@ -1,0 +1,19 @@
+data/raw/**
+data/processed/**
+data/synthetic/**
+data/external/**
+!data/**/.gitkeep
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.part
+# never commit credentials
+kaggle.json
+access_token
+.env
+node_modules/
+frontend/dist/
+*.crdownload
+# stray download in the project folder
+/open-meteo-*.csv

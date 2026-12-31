@@ -1,0 +1,4 @@
+# Warehouse management system: one row per signed stock movement.
+targets:
+  - table: inventory_transactions
+    columns: {txn_id: MovementId, txn_date: MovementDate, warehouse_id: Site, product_id: Sku, batch_id: Lot, txn_type: MovementType, qty: SignedQty, ref_id: Reference}

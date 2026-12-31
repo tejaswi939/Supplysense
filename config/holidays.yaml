@@ -1,0 +1,18 @@
+# Festivals used as demand features. `match` is looked up in the python `holidays` names for each state.
+# uplift: ILLUSTRATIVE demand multipliers for synthetic data only; not measured from any market.
+festivals:
+  diwali:        {match: Diwali,          lead_days: 14, uplift: {default: 0.5, Snacks: 1.2, Home Care: 0.8}}
+  dussehra:      {match: Dussehra,        lead_days: 8,  uplift: {default: 0.3, Snacks: 0.6}}
+  sankranti:     {match: Sankranti,       lead_days: 7,  uplift: {default: 0.2, Staples: 0.5}}
+  ugadi:         {match: Ugadi,           lead_days: 5,  uplift: {default: 0.2, Staples: 0.4}, states: [TS, AP, KA]}
+  holi:          {match: Holi,            lead_days: 5,  uplift: {default: 0.2, Beverages: 0.6}, exact: true}
+  eid_al_fitr:   {match: Id-ul-Fitr,      lead_days: 10, uplift: {default: 0.2, Dairy: 0.6}}
+  eid_al_adha:   {match: Id-ul-Zuha,      lead_days: 5,  uplift: {default: 0.15}}
+  christmas:     {match: Christmas,       lead_days: 7,  uplift: {default: 0.15, Snacks: 0.4}, exact: true}
+  ganesh:        {match: Ganesh Chaturthi, lead_days: 7, uplift: {default: 0.2}}
+  onam:          {match: Onam,            lead_days: 7,  uplift: {default: 0.4}, states: [KL]}
+  republic_day:  {match: Republic Day,    lead_days: 0,  uplift: {}}
+  independence:  {match: Independence Day, lead_days: 0, uplift: {}}
+  gandhi_jayanti: {match: Mahatma Gandhi, lead_days: 0,  uplift: {}}
+# Ramadan is not a listed holiday; approximated as the 30 days before Eid al-Fitr and flagged as estimated.
+ramadan: {days_before_eid: 30, uplift: {Dairy: 0.2, Beverages: 0.3}}

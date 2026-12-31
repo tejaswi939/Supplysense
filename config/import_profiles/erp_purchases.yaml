@@ -1,0 +1,16 @@
+# ERP purchase register: one row per purchase-order line.
+targets:
+  - table: purchase_orders
+    dedupe: true
+    columns: {po_id: PONumber, supplier_id: VendorCode, warehouse_id: Plant, order_date: PODate, expected_date: DeliveryDate, received_date: GRNDate, status: Status}
+  - table: purchase_order_lines
+    columns:
+      po_line_id: {concat: [PONumber, POLine]}
+      po_id: PONumber
+      product_id: Material
+      qty_ordered: OrderQty
+      qty_received: ReceivedQty
+      qty_damaged: RejectedQty
+      unit_cost: NetPrice
+      gst_rate: {column: GstPct, scale: 0.01}
+    defaults: {qty_damaged: 0, qty_received: 0}

@@ -1,0 +1,53 @@
+# SYNTHETIC demonstration data. Every count is configurable; override on the command line with
+#   python scripts/generate_synthetic_data.py --set counts.retailers=200 --set seed=7
+# Prices, rates and probabilities are illustrative assumptions, not market data.
+seed: 42
+period: {start: "2025-10-01", days: 365}
+counts: {companies: 1, warehouses: 3, retailers: 40, products: 120, suppliers: 10, vehicles: 9, drivers: 12}
+geography:
+  road_factor: 1.3
+  retailer_radius_km: 25
+  # state is the code used by the holidays library
+  cities:
+    - {name: Hyderabad, state: TS, lat: 17.3850, lon: 78.4867}
+    - {name: Bengaluru, state: KA, lat: 12.9716, lon: 77.5946}
+    - {name: Pune,      state: MH, lat: 18.5204, lon: 73.8567}
+# GST rates are illustrative assumptions per category. Verify each HSN code before real use.
+categories:
+  Staples:       {gst: 0.05, cost: [40, 400],  margin: [0.05, 0.12], kg: [1, 10],   shelf_days: [180, 365]}
+  Snacks:        {gst: 0.05, cost: [60, 300],  margin: [0.10, 0.20], kg: [0.5, 4],  shelf_days: [90, 180]}
+  Beverages:     {gst: 0.05, cost: [120, 500], margin: [0.08, 0.18], kg: [4, 14],   shelf_days: [120, 270]}
+  Dairy:         {gst: 0.05, cost: [80, 600],  margin: [0.05, 0.10], kg: [0.5, 8],  shelf_days: [45, 120]}
+  Personal Care: {gst: 0.05, cost: [100, 700], margin: [0.12, 0.25], kg: [0.5, 5],  shelf_days: [540, 900]}
+  Home Care:     {gst: 0.18, cost: [80, 600],  margin: [0.12, 0.25], kg: [1, 12],   shelf_days: [540, 900]}
+  Electricals:   {gst: 0.18, cost: [100, 900], margin: [0.15, 0.30], kg: [0.2, 3],  shelf_days: null}
+demand:
+  velocity_mix: {fast: 0.2, medium: 0.4, slow: 0.25, intermittent: 0.15}
+  daily_units: {fast: 1.2, medium: 0.4, slow: 0.1, intermittent: 0.02}   # mean per retailer
+  assortment_share: 0.5
+  order_every_days: [2, 7]
+  dispersion: 3.0                    # negative-binomial shape; smaller is noisier
+  promotions_per_product_year: 3
+  promo_discount: [0.05, 0.20]
+  promo_elasticity: 2.5
+supply:
+  lead_time_mean_days: [3, 14]
+  lead_time_cv: 0.25
+  service_z: 1.3
+  review_cover_days: 10
+  damage_rate_receipt: 0.004
+  damage_rate_daily: 0.0002          # chance per warehouse-product-day
+  cancel_rate: 0.01
+warehouse:
+  capacity_m3: null                  # null sizes each warehouse from its demand; or give one number
+  holding_rate_annual: [0.18, 0.26]
+returns: {rate: 0.012, restock_share: 0.5}
+transport:
+  max_trips_per_vehicle_day: 2
+  max_stops_per_trip: 12
+  fuel_price_start: {diesel: 95.0, cng: 90.0}     # illustrative INR per unit
+  vehicle_types:
+    - {type: mini_truck,  kg: 750,  m3: 4.0,  km_per_litre: 16, fuel: diesel, fixed: 500}
+    - {type: pickup,      kg: 1500, m3: 8.0,  km_per_litre: 12, fuel: diesel, fixed: 800}
+    - {type: light_truck, kg: 3500, m3: 18.0, km_per_litre: 8,  fuel: diesel, fixed: 1400}
+weather: {end: "2026-09-30"}         # last date for the optional weather download

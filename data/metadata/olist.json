@@ -1,0 +1,518 @@
+{
+  "dataset": "olist",
+  "title": "Brazilian E-Commerce Public Dataset by Olist",
+  "source": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+  "license": "CC BY-NC-SA 4.0 (non-commercial; confirm on the Kaggle page)",
+  "classification": "observed",
+  "intended_use": "Fulfilment, seller performance, freight cost, delivery delay, weight and dimensions",
+  "known_limitations": [
+    "Brazilian marketplace; not Indian logistics.",
+    "The reviews file is not extracted because its free text can contain personal data."
+  ],
+  "download_date": "2026-12-31T15:16:38+00:00",
+  "dataset_version": "supplied by the user as 'archive (2).zip'; origin not verified",
+  "original_archive": {
+    "name": "archive (2).zip",
+    "bytes": 44717580,
+    "sha256": "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784"
+  },
+  "files": {
+    "olist_orders_dataset.csv": {
+      "bytes": 17654914,
+      "sha256": "8df58ef3d2d7e9944010f7beecd9b75367f5588ec6e3c91cec19ae3345ef9ecf"
+    },
+    "olist_order_items_dataset.csv": {
+      "bytes": 15438671,
+      "sha256": "0bc4d068c4fe38cbb01bd90e8746e3c613fe7b4baef75fab7b0e329701c3e279"
+    },
+    "olist_products_dataset.csv": {
+      "bytes": 2379446,
+      "sha256": "3e6569628a17fbc75fd206ee357b59e20364b9afa90f5b6cd5b4d624c58aa9cc"
+    },
+    "olist_sellers_dataset.csv": {
+      "bytes": 174703,
+      "sha256": "1f643d2b950373b85735e7794b20986f528d7a000432e7c6f9bcbb44d0846a0e"
+    },
+    "olist_customers_dataset.csv": {
+      "bytes": 9033957,
+      "sha256": "983a422239e1712ded753b3bf9ecf47dc73f144d306029dcfa99e70a226883d2"
+    },
+    "olist_order_payments_dataset.csv": {
+      "bytes": 5777138,
+      "sha256": "4f713964f2815dbbaa40b9488268c55aac3627bfce5aa96cf58d1f3616de3cc0"
+    },
+    "olist_geolocation_dataset.csv": {
+      "bytes": 61273883,
+      "sha256": "b514f6fc991b9566aeba02aa5d67e2c3630f034b60a0e05aa0d082a3b66d88d6"
+    },
+    "product_category_name_translation.csv": {
+      "bytes": 2613,
+      "sha256": "a81f0d1f27b27e7293f761bc79e3ce8f348ee39c4b3ed3e49bde38f478586278"
+    }
+  },
+  "cleaned_at": "2026-12-31T15:29:40+00:00",
+  "cleaning_history": [
+    {
+      "operation": "left the free-text reviews file out: it can contain personal data",
+      "rows": 0
+    },
+    {
+      "operation": "reduced map points to one median centre per postcode prefix",
+      "rows": 19010
+    },
+    {
+      "operation": "ignored map points outside Brazil",
+      "rows": 42
+    },
+    {
+      "operation": "set zero product weight to missing",
+      "rows": 4
+    }
+  ],
+  "preprocessed_at": "2026-12-31T15:29:55+00:00",
+  "transformation_history": {
+    "rows": 96470,
+    "split": "train to 2018-04-15, valid to 2018-06-21, then test",
+    "transformations": [
+      "one row per delivered order",
+      "straight-line seller-to-customer distance",
+      "outcome_actual_days is an outcome, never a feature"
+    ]
+  },
+  "quality": {
+    "checked_at": "2026-12-31T15:36:49+00:00",
+    "files": [
+      {
+        "file": "olist_orders_dataset.csv",
+        "bytes": 17654914,
+        "rows": 99441,
+        "columns": 8,
+        "fields": {
+          "order_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "customer_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "order_status": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "order_purchase_timestamp": {
+            "type": "TIMESTAMP",
+            "missing": 0,
+            "min": "2016-09-04 21:15:19",
+            "max": "2018-10-17 17:30:18"
+          },
+          "order_approved_at": {
+            "type": "TIMESTAMP",
+            "missing": 160,
+            "min": "2016-09-15 12:16:38",
+            "max": "2018-09-03 17:40:06"
+          },
+          "order_delivered_carrier_date": {
+            "type": "TIMESTAMP",
+            "missing": 1783,
+            "min": "2016-10-08 10:34:01",
+            "max": "2018-09-11 19:48:28"
+          },
+          "order_delivered_customer_date": {
+            "type": "TIMESTAMP",
+            "missing": 2965,
+            "min": "2016-10-11 13:46:32",
+            "max": "2018-10-17 13:22:46"
+          },
+          "order_estimated_delivery_date": {
+            "type": "TIMESTAMP",
+            "missing": 0,
+            "min": "2016-09-30 00:00:00",
+            "max": "2018-11-12 00:00:00"
+          }
+        },
+        "missing_cells": 4908,
+        "key": [
+          "order_id"
+        ],
+        "duplicate_keys": 0,
+        "date_range": [
+          "2016-09-04 21:15:19",
+          "2018-11-12 00:00:00"
+        ]
+      },
+      {
+        "file": "olist_order_items_dataset.csv",
+        "bytes": 15438671,
+        "rows": 112650,
+        "columns": 7,
+        "fields": {
+          "order_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "order_item_id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 21,
+            "negative": 0
+          },
+          "product_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "seller_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "shipping_limit_date": {
+            "type": "TIMESTAMP",
+            "missing": 0,
+            "min": "2016-09-19 00:15:34",
+            "max": "2020-04-09 22:35:08"
+          },
+          "price": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 0.85,
+            "max": 6735.0,
+            "negative": 0,
+            "outliers": 4130
+          },
+          "freight_value": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 0.0,
+            "max": 409.68,
+            "negative": 0,
+            "outliers": 5512
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "order_id",
+          "order_item_id"
+        ],
+        "duplicate_keys": 0,
+        "date_range": [
+          "2016-09-19 00:15:34",
+          "2020-04-09 22:35:08"
+        ]
+      },
+      {
+        "file": "olist_products_dataset.csv",
+        "bytes": 2379446,
+        "rows": 32951,
+        "columns": 9,
+        "fields": {
+          "product_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "product_category_name": {
+            "type": "VARCHAR",
+            "missing": 610
+          },
+          "product_name_lenght": {
+            "type": "BIGINT",
+            "missing": 610,
+            "min": 5,
+            "max": 76,
+            "negative": 0,
+            "outliers": 0
+          },
+          "product_description_lenght": {
+            "type": "BIGINT",
+            "missing": 610,
+            "min": 4,
+            "max": 3992,
+            "negative": 0,
+            "outliers": 563
+          },
+          "product_photos_qty": {
+            "type": "BIGINT",
+            "missing": 610,
+            "min": 1,
+            "max": 20,
+            "negative": 0,
+            "outliers": 209
+          },
+          "product_weight_g": {
+            "type": "BIGINT",
+            "missing": 2,
+            "min": 0,
+            "max": 40425,
+            "negative": 0,
+            "outliers": 3129
+          },
+          "product_length_cm": {
+            "type": "BIGINT",
+            "missing": 2,
+            "min": 7,
+            "max": 105,
+            "negative": 0,
+            "outliers": 177
+          },
+          "product_height_cm": {
+            "type": "BIGINT",
+            "missing": 2,
+            "min": 2,
+            "max": 105,
+            "negative": 0,
+            "outliers": 559
+          },
+          "product_width_cm": {
+            "type": "BIGINT",
+            "missing": 2,
+            "min": 6,
+            "max": 118,
+            "negative": 0,
+            "outliers": 108
+          }
+        },
+        "missing_cells": 2448,
+        "key": [
+          "product_id"
+        ],
+        "duplicate_keys": 0
+      },
+      {
+        "file": "olist_sellers_dataset.csv",
+        "bytes": 174703,
+        "rows": 3095,
+        "columns": 4,
+        "fields": {
+          "seller_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "seller_zip_code_prefix": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "seller_city": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "seller_state": {
+            "type": "VARCHAR",
+            "missing": 0
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "seller_id"
+        ],
+        "duplicate_keys": 0
+      },
+      {
+        "file": "olist_customers_dataset.csv",
+        "bytes": 9033957,
+        "rows": 99441,
+        "columns": 5,
+        "fields": {
+          "customer_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "customer_unique_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "customer_zip_code_prefix": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "customer_city": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "customer_state": {
+            "type": "VARCHAR",
+            "missing": 0
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "customer_id"
+        ],
+        "duplicate_keys": 0
+      },
+      {
+        "file": "olist_order_payments_dataset.csv",
+        "bytes": 5777138,
+        "rows": 103886,
+        "columns": 5,
+        "fields": {
+          "order_id": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "payment_sequential": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 29,
+            "negative": 0
+          },
+          "payment_type": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "payment_installments": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 24,
+            "negative": 0,
+            "outliers": 169
+          },
+          "payment_value": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 0.0,
+            "max": 13664.08,
+            "negative": 0,
+            "outliers": 4048
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "order_id",
+          "payment_sequential"
+        ],
+        "duplicate_keys": 0
+      },
+      {
+        "file": "olist_geolocation_dataset.csv",
+        "bytes": 61273883,
+        "rows": 1000163,
+        "columns": 5,
+        "fields": {
+          "geolocation_zip_code_prefix": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "geolocation_lat": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": -36.6053744107061,
+            "max": 45.06593318269697,
+            "negative": 998827,
+            "outliers": 67974
+          },
+          "geolocation_lng": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": -101.46676644931476,
+            "max": 121.10539381057764,
+            "negative": 1000160,
+            "outliers": 3048
+          },
+          "geolocation_city": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "geolocation_state": {
+            "type": "VARCHAR",
+            "missing": 0
+          }
+        },
+        "missing_cells": 0
+      }
+    ],
+    "rules": [
+      {
+        "rule": "orders: key is unique",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "order_items: key is unique",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "products: key is unique",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "sellers: key is unique",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "customers: key is unique",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "order_payments: key is unique",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "every item has an order, product and seller",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "every order has a customer",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "item price is above zero",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "nothing is delivered before it is bought",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "orders without any item",
+        "bad": 775,
+        "severity": "warn",
+        "note": "Mostly cancelled or unavailable orders. Kept."
+      },
+      {
+        "rule": "orders marked delivered but without a delivery date",
+        "bad": 8,
+        "severity": "warn",
+        "note": "Outcome unknown: left out of the delay table."
+      },
+      {
+        "rule": "handed to the carrier after delivery",
+        "bad": 23,
+        "severity": "warn",
+        "note": "Timestamp errors. The delay label does not use the carrier date."
+      },
+      {
+        "rule": "products without weight, or with zero weight",
+        "bad": 6,
+        "severity": "warn",
+        "note": "Weight set to missing."
+      },
+      {
+        "rule": "map points outside Brazil",
+        "bad": 42,
+        "severity": "warn",
+        "note": "Dropped from the postcode centres."
+      }
+    ]
+  }
+}

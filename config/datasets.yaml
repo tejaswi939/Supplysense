@@ -1,0 +1,130 @@
+# Registry of every external dataset. Scripts read this file; nothing below is hardcoded elsewhere.
+# mandatory: downloaded by default.  Others need an explicit --include <name>.
+resources:
+  min_free_disk_gb: 2.0        # stop downloading when less than this would remain
+  duckdb_memory_limit: 2GB
+  duckdb_threads: 4
+
+datasets:
+  m5:
+    title: M5 Forecasting - Accuracy
+    mandatory: true
+    kind: kaggle_competition
+    ref: m5-forecasting-accuracy
+    source_url: https://www.kaggle.com/competitions/m5-forecasting-accuracy/data
+    license: Kaggle competition rules (accept on Kaggle before download; check rules before redistribution or commercial use)
+    classification: observed
+    approx_unpacked_gb: 0.45
+    intended_use: Product-level demand forecasting, seasonality, price sensitivity, intermittency, P10/P50/P90, backtesting, replenishment simulation
+    limitations:
+      - Walmart stores in three US states; not Indian demand.
+      - Zero sales may be no demand, no stock or not listed. Stock levels are not in the data, so stockouts cannot be observed.
+      - Prices are weekly averages.
+    files:
+      sales_train_evaluation.csv: [id, item_id, dept_id, cat_id, store_id, state_id, d_1, d_1941]
+      sales_train_validation.csv: [id, item_id, dept_id, cat_id, store_id, state_id, d_1, d_1913]
+      calendar.csv: [date, wm_yr_wk, weekday, wday, month, year, d, event_name_1, event_type_1, event_name_2, event_type_2, snap_CA, snap_TX, snap_WI]
+      sell_prices.csv: [store_id, item_id, wm_yr_wk, sell_price]
+  favorita:
+    title: Favorita Store Sales - Time Series Forecasting
+    mandatory: true
+    kind: kaggle_competition
+    ref: store-sales-time-series-forecasting
+    source_url: https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data
+    license: Kaggle competition rules (accept on Kaggle before download; check rules before redistribution or commercial use)
+    classification: observed
+    approx_unpacked_gb: 0.13
+    intended_use: Independent model validation, promotion and holiday effects, store-level forecasting
+    limitations:
+      - Product families, not individual SKUs.
+      - Ecuadorian stores and holidays; not Indian demand.
+      - No price or stock information.
+      - Promotions are recorded only from 2014-04-01. Earlier zeros mean unknown (see promotion_recorded).
+      - Eight stores have no sales in January 2013 or for longer, and 53 store-family pairs never sell. Their zeros are not lost demand.
+    files:
+      train.csv: [id, date, store_nbr, family, sales, onpromotion]
+      test.csv: [id, date, store_nbr, family, onpromotion]
+      stores.csv: [store_nbr, city, state, type, cluster]
+      holidays_events.csv: [date, type, locale, locale_name, description, transferred]
+      transactions.csv: [date, store_nbr, transactions]
+      oil.csv: [date, dcoilwtico]
+  dataco:
+    title: DataCo SMART Supply Chain
+    mandatory: true
+    kind: kaggle_dataset
+    ref: shashwatwork/dataco-smart-supply-chain-for-big-data-analysis
+    source_url: https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis
+    license: CC0 Public Domain (as declared on the Kaggle page)
+    classification: observed
+    approx_unpacked_gb: 0.20
+    intended_use: Delivery-delay prediction, shipping performance, fulfilment, logistics risk, profitability
+    limitations:
+      - Shipping duration is warehouse-to-customer, NOT supplier procurement lead time.
+      - Raw file holds personal data; only the processed files are safe to use.
+      - Lateness is almost fully set by shipping mode. Every shipped First Class order is late (scheduled 1 day, takes 2), and within Second and Standard Class the real days are spread nearly evenly, so other features carry little signal.
+      - From October 2017 orders drop from about 3 lines to 1 and the product range changes; the test split falls in this period.
+    files:
+      DataCoSupplyChainDataset.csv: [Type, Days for shipping (real), Days for shipment (scheduled), Delivery Status, Late_delivery_risk, Order Id, Order Item Id, order date (DateOrders), shipping date (DateOrders), Shipping Mode, Customer Email, Customer Password]
+      DescriptionDataCoSupplyChain.csv: [FIELDS, DESCRIPTION]
+  olist:
+    title: Brazilian E-Commerce Public Dataset by Olist
+    mandatory: false
+    kind: kaggle_dataset
+    ref: olistbr/brazilian-ecommerce
+    source_url: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
+    license: CC BY-NC-SA 4.0 (non-commercial; confirm on the Kaggle page)
+    classification: observed
+    approx_unpacked_gb: 0.13
+    intended_use: Fulfilment, seller performance, freight cost, delivery delay, weight and dimensions
+    limitations:
+      - Brazilian marketplace; not Indian logistics.
+      - The reviews file is not extracted because its free text can contain personal data.
+    files:
+      olist_orders_dataset.csv: [order_id, customer_id, order_status, order_purchase_timestamp]
+      olist_order_items_dataset.csv: [order_id, product_id, seller_id, price, freight_value]
+      olist_products_dataset.csv: [product_id, product_weight_g]
+      olist_sellers_dataset.csv: [seller_id]
+      olist_customers_dataset.csv: [customer_id, customer_unique_id, customer_state]
+      olist_order_payments_dataset.csv: [order_id, payment_type, payment_value]
+      olist_geolocation_dataset.csv: [geolocation_zip_code_prefix, geolocation_lat, geolocation_lng]
+      product_category_name_translation.csv: []
+  online_retail:
+    title: UCI Online Retail II
+    mandatory: false
+    kind: http_zip
+    ref: https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip
+    source_url: https://archive.ics.uci.edu/dataset/502/online+retail+ii
+    license: CC BY 4.0 (confirm on the UCI page)
+    classification: observed
+    approx_unpacked_gb: 0.05
+    intended_use: Transactions, returns, ABC classification, revenue analysis
+    limitations: [UK online giftware retailer; not Indian demand.]
+    files:
+      online_retail_II.xlsx: []
+  weather:
+    title: Open-Meteo historical weather
+    mandatory: false
+    kind: open_meteo
+    ref: https://archive-api.open-meteo.com/v1/archive
+    source_url: https://open-meteo.com/en/docs/historical-weather-api
+    license: CC BY 4.0 data; free API tier is non-commercial
+    classification: inferred
+    approx_unpacked_gb: 0.01
+    intended_use: Weather-related demand and logistics risk
+    limitations: [Reanalysis model output on a grid, not station readings.]
+    files:
+      weather_daily.csv: [location, date, temperature_2m_mean, precipitation_sum, relative_humidity_2m_mean, wind_speed_10m_max]
+  osm:
+    title: OpenStreetMap road network
+    mandatory: false
+    kind: deferred
+    ref: null
+    source_url: https://download.geofabrik.de/asia/india.html
+    license: ODbL 1.0 (attribution and share-alike)
+    classification: observed
+    approx_unpacked_gb: 0.5
+    intended_use: Road distances and vehicle routing
+    limitations:
+      - Deferred until the routing module. Until then supplysense/distance.py gives labelled estimates.
+      - Geofabrik's Southern Zone does not include Maharashtra, so Pune needs the Western Zone.
+    files: {}

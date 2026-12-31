@@ -1,0 +1,147 @@
+{
+  "dataset": "synthetic_app_demo",
+  "title": "SYNTHETIC distributor operations",
+  "source": "scripts/generate_synthetic_data.py",
+  "license": "Project-owned",
+  "classification": "synthetic",
+  "download_date": "2026-12-31T17:08:22+00:00",
+  "seed": 42,
+  "counts": {
+    "companies": 1,
+    "warehouses": 3,
+    "retailers": 40,
+    "products": 120,
+    "suppliers": 10,
+    "vehicles": 9,
+    "drivers": 12
+  },
+  "period": {
+    "start": "2026-01-01",
+    "days": 365
+  },
+  "stats": {
+    "orders_waiting_for_a_vehicle_at_end": 0
+  },
+  "intended_use": "Demonstration and testing of the application",
+  "known_limitations": [
+    "Demand, prices, costs and lead times are assumptions, not observations.",
+    "Do not report model or business results on this data as real performance."
+  ],
+  "rows": {
+    "companies": 1,
+    "warehouses": 3,
+    "retailers": 40,
+    "products": 120,
+    "suppliers": 10,
+    "supplier_contracts": 120,
+    "vehicles": 9,
+    "drivers": 12,
+    "fuel_prices": 730,
+    "holding_costs": 360,
+    "purchase_orders": 4811,
+    "purchase_order_lines": 6794,
+    "batches": 6984,
+    "sales_orders": 4184,
+    "sales_order_lines": 141105,
+    "delivery_orders": 3165,
+    "delivery_stops": 4839,
+    "stock_transfers": 160,
+    "stock_returns": 1653,
+    "damaged_goods": 1534,
+    "inventory_transactions": 150395
+  },
+  "files": {
+    "batches.parquet": {
+      "bytes": 79407,
+      "sha256": "a83d8111ada2fe7255e3bd8a6faae266c462e30956b2be95f3da6d9f39c87360"
+    },
+    "companies.parquet": {
+      "bytes": 632,
+      "sha256": "b63e5b4d564c64dd51d63d381ad17f8dffe686b7122e6ce99b4fc4a6b690a10e"
+    },
+    "config_used.yaml": {
+      "bytes": 2767,
+      "sha256": "82f7df4e58a41bb713b7534a3c00e3270bc4cb485bcc162f7ea44e27f0fe425c"
+    },
+    "damaged_goods.parquet": {
+      "bytes": 13421,
+      "sha256": "7341ad84f55c9a1b34b96a30b78a03b4ef09ed8464dd820febe6089e1e3e1f5f"
+    },
+    "delivery_orders.parquet": {
+      "bytes": 74790,
+      "sha256": "4c32e431d0fcd0592e6ae9ee46d66e2bfe61b8dcf16fd5cec57509bfabd8bf3e"
+    },
+    "delivery_stops.parquet": {
+      "bytes": 86437,
+      "sha256": "62ee94c2adcf3ed66c49ba6314c444419154c85847f4f5dd680516d60e7f7b55"
+    },
+    "drivers.parquet": {
+      "bytes": 1172,
+      "sha256": "b993e2501b12d9e374b3aa8447104b1cee73fa43a39464fcbcdbd90013a9edb3"
+    },
+    "fuel_prices.parquet": {
+      "bytes": 4696,
+      "sha256": "38434d2ac8fcd4a12a6277884ee43a22d5053caa89d59d77b04290ed8b55ac94"
+    },
+    "holding_costs.parquet": {
+      "bytes": 4711,
+      "sha256": "5efcbe4991545f420fc28165abd47d4c029bb4f158598448ece11f2b8f9c5468"
+    },
+    "inventory_transactions.parquet": {
+      "bytes": 867892,
+      "sha256": "03d8c133221d70985c0df75fd97ba893a2aaea67c8f41aec71ef213b778b6305"
+    },
+    "products.parquet": {
+      "bytes": 7497,
+      "sha256": "684de7b6baba40422d2f71277a5df1385b2c921c0083c291c936b97e23af7a8b"
+    },
+    "purchase_order_lines.parquet": {
+      "bytes": 72362,
+      "sha256": "419fce154030b647c18cb72aad675012fdbb56fd031f0842cbf50fc06ef54dc1"
+    },
+    "purchase_orders.parquet": {
+      "bytes": 35996,
+      "sha256": "d0e95680a89e74d18897ccdeb32a47499df6b32496b533f9b5f8fee6fd950914"
+    },
+    "retailers.parquet": {
+      "bytes": 3663,
+      "sha256": "95257de71d0af1b188dc33ce6e755a329f089a01ccf6addbf259a35f3934802e"
+    },
+    "sales_order_lines.parquet": {
+      "bytes": 615000,
+      "sha256": "d796af95a72dd43eb35383db0e035a132bac1d0d5c6f0103e6dae2ae0472a662"
+    },
+    "sales_orders.parquet": {
+      "bytes": 20331,
+      "sha256": "140d2f3e37ae477945415d5a4a05f57aa5b3856058cf331e329174380289cc2e"
+    },
+    "stock_returns.parquet": {
+      "bytes": 15325,
+      "sha256": "d5ce3ae214fa041a83a54c7a6183e0a7d482786220f4af3e6ed317b27b1ce691"
+    },
+    "stock_transfers.parquet": {
+      "bytes": 3607,
+      "sha256": "012c6e06e8400ae1c47f9a256f16aeb807a864740f6850b2acd9c0a3e71ea9ce"
+    },
+    "supplier_contracts.parquet": {
+      "bytes": 3471,
+      "sha256": "f8858cf18b454268ba27ca408061d1b275a0bb3098b49fed8f866131a58bf138"
+    },
+    "suppliers.parquet": {
+      "bytes": 1314,
+      "sha256": "2bde8eb0d7cbd351c6c06a188d085742b76bd3997fa2122381abccfdc4ef11de"
+    },
+    "SYNTHETIC_DATA_NOTICE.txt": {
+      "bytes": 162,
+      "sha256": "119dc6b97cbc6c37e75055274f8e68aafe2c3dfe3c0a8b5e58df0884a2ba5612"
+    },
+    "vehicles.parquet": {
+      "bytes": 1828,
+      "sha256": "f75bc8c4d71486e310bad0bf3d7616d5459546d8573d8338e1dd9f83f69e2ab9"
+    },
+    "warehouses.parquet": {
+      "bytes": 1561,
+      "sha256": "b531a4fa5d74b498feaaf750b265dc7da0042588872b1f36ea9b1323f7af9636"
+    }
+  }
+}

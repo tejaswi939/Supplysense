@@ -1,0 +1,222 @@
+export interface Company {
+  id: number;
+  name: string;
+  gstin: string | null;
+  phone: string | null;
+  address: string | null;
+  timezone: string;
+  currency: string;
+  data_class: "actual" | "synthetic";
+}
+export interface Role {
+  id: number;
+  name: string;
+}
+export interface User {
+  id: number;
+  email: string;
+  full_name: string;
+  role: Role;
+  is_active: boolean;
+  last_login_at: string | null;
+}
+export interface Me extends User {
+  company: Company;
+  permissions: string[];
+}
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  size: number;
+}
+export interface AuditEntry {
+  id: number;
+  created_at: string;
+  user_name: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  changes: Record<string, [unknown, unknown]> | null;
+}
+export interface Token {
+  access_token: string;
+}
+
+export interface Named {
+  id: number;
+  name: string;
+}
+export interface Warehouse extends Named {
+  code: string;
+  is_active: boolean;
+}
+export interface Product extends Named {
+  sku: string;
+  unit: string;
+  selling_price: string;
+  gst_rate: string;
+  shelf_life_days: number | null;
+}
+export interface Retailer extends Named {
+  code: string;
+  warehouse_id: number | null;
+}
+export interface StockRow {
+  warehouse_id: number;
+  warehouse_name: string;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  unit: string;
+  on_hand: string;
+  reserved: string;
+  expired: string;
+  available: string;
+  damaged: string;
+  next_expiry: string | null;
+  min_stock: string | null;
+}
+export interface BatchRow {
+  batch_id: number | null;
+  batch_code: string | null;
+  expiry_date: string | null;
+  on_hand: string;
+  reserved: string;
+  damaged: string;
+  is_expired: boolean;
+}
+export interface Movement {
+  id: number;
+  created_at: string;
+  txn_type: string;
+  warehouse_name: string;
+  sku: string;
+  product_name: string;
+  batch_code: string | null;
+  quantity: string;
+  damaged_quantity: string;
+  reference_type: string | null;
+  reference_id: number | null;
+  note: string | null;
+  user_name: string | null;
+}
+export type OrderStatus = "draft" | "confirmed" | "dispatched" | "delivered" | "cancelled";
+export interface OrderRow {
+  id: number;
+  number: string;
+  external_ref: string | null;
+  order_date: string;
+  status: OrderStatus;
+  source: "app" | "import";
+  retailer_id: number;
+  retailer_name: string;
+  warehouse_id: number;
+  warehouse_name: string;
+  lines: number;
+  net: string;
+  gst: string;
+  total: string;
+}
+export interface OrderItem {
+  id: number;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  unit: string;
+  qty_ordered: string;
+  qty_fulfilled: string;
+  qty_returned: string;
+  unit_price: string;
+  discount_rate: string;
+  gst_rate: string;
+  net: string;
+  gst: string;
+  batches: string[];
+}
+export interface Order extends OrderRow {
+  priority: number;
+  items: OrderItem[];
+  returns: { id: number; return_date: string; product_name: string; quantity: string; reason: string; disposition: string }[];
+}
+export interface SalesFigures {
+  key: string;
+  label: string;
+  orders: number;
+  units_ordered: string;
+  units_supplied: string;
+  units_short: string;
+  units_returned: string;
+  revenue: string;
+  returned_value: string;
+  net_revenue: string;
+}
+export interface SalesReport {
+  date_from: string;
+  date_to: string;
+  totals: SalesFigures;
+  rows: SalesFigures[];
+  more: boolean;
+}
+export interface ImportKind {
+  kind: string;
+  label: string;
+  about: string;
+  columns: { name: string; required: boolean; help: string }[];
+}
+export interface ImportResult {
+  saved: boolean;
+  rows: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  error_count: number;
+  errors: { row: number; column: string | null; message: string }[];
+  notes: string[];
+}
+export type Grain = "day" | "week" | "month";
+interface MethodScores<S> {
+  method: string;
+  choice: S;
+  check: S;
+}
+export interface ForecastRun {
+  id: number;
+  grain: Grain;
+  status: "running" | "done" | "failed";
+  message: string | null;
+  trained_until: string;
+  horizon: number;
+  created_at: string;
+  finished_at: string | null;
+  metrics: {
+    mean: MethodScores<{ rmse: number; wape: number; bias: number }>[]; // best first
+    band: MethodScores<{ pinball: number; below_p10: number; within_p90: number }>[];
+    history_from: string;
+    periods: number;
+    tests: { date_from: string; date_to: string }[];
+    series: number;
+    too_new: number;
+    seconds: number;
+  };
+}
+export interface ForecastSummary {
+  latest: ForecastRun | null;
+  newest: (Omit<ForecastRun, "metrics"> & { metrics: ForecastRun["metrics"] | null }) | null;
+  periods: number;
+  periods_needed: number;
+}
+export interface ForecastRow {
+  warehouse_id: number;
+  warehouse_name: string;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  unit: string;
+  expected: number;
+  before: number;
+}
+export interface ForecastSeries {
+  history: { start: string; ordered: number; short: number }[];
+  forecast: { start: string; mean: number; p10: number | null; p50: number | null; p90: number | null }[]; // percentiles for one product only
+}

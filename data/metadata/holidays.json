@@ -1,0 +1,19 @@
+{
+  "dataset": "holidays",
+  "title": "Indian festival calendar",
+  "source": "python `holidays` library",
+  "license": "MIT (library)",
+  "classification": "inferred",
+  "download_date": "2026-12-31T17:08:22+00:00",
+  "intended_use": "Seasonal features",
+  "known_limitations": [
+    "Lunar festival dates can shift by a day; verify against state gazettes.",
+    "Ramadan start is approximated as 30 days before Eid al-Fitr."
+  ],
+  "files": {
+    "india_festivals.csv": {
+      "sha256": "52d172787e41505e0200a5be5cfae83c3e06c79d21f61501af0313bdec9fe9e7",
+      "bytes": 3708
+    }
+  }
+}

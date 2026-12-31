@@ -1,0 +1,386 @@
+{
+  "dataset": "favorita",
+  "title": "Favorita Store Sales - Time Series Forecasting",
+  "source": "https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data",
+  "license": "Kaggle competition rules (accept on Kaggle before download; check rules before redistribution or commercial use)",
+  "classification": "observed",
+  "intended_use": "Independent model validation, promotion and holiday effects, store-level forecasting",
+  "known_limitations": [
+    "Product families, not individual SKUs.",
+    "Ecuadorian stores and holidays; not Indian demand.",
+    "No price or stock information.",
+    "Promotions are recorded only from 2014-04-01. Earlier zeros mean unknown (see promotion_recorded).",
+    "Eight stores have no sales in January 2013 or for longer, and 53 store-family pairs never sell. Their zeros are not lost demand."
+  ],
+  "download_date": "2026-12-31T15:16:33+00:00",
+  "dataset_version": "supplied by the user as 'store-sales-time-series-forecasting.zip'; origin not verified",
+  "original_archive": {
+    "name": "store-sales-time-series-forecasting.zip",
+    "bytes": 22416355,
+    "sha256": "12e9c1dc4833cc804b3ff1515bd7b688f45fd8216fb2b340525036b006d625be"
+  },
+  "files": {
+    "train.csv": {
+      "bytes": 121800373,
+      "sha256": "99a1b7f4241821df10fa71f23abdd71c634f71f901e3cab1400c0f0c583f862c"
+    },
+    "test.csv": {
+      "bytes": 1022269,
+      "sha256": "087ec1ecec76dbba9ea2adb48b8b2fd527c7c59adb82b0dfb9f6f82739400d26"
+    },
+    "stores.csv": {
+      "bytes": 1387,
+      "sha256": "af503b2bce11d7906d249f81cc0598f10e2addcc9f6c59aa2d95c9f2652c296b"
+    },
+    "holidays_events.csv": {
+      "bytes": 22309,
+      "sha256": "81a183d6c4d691b57f84a0fde6bbf734a5b3c36a74b97378bf33a592648e2999"
+    },
+    "transactions.csv": {
+      "bytes": 1552637,
+      "sha256": "e116384a6981af74932832436aa2f6a43121f77ca81accc44e3a5160158ca03c"
+    },
+    "oil.csv": {
+      "bytes": 20580,
+      "sha256": "944b23b857580f9d804399346fd3ed69bffcb7facfd98c55fdb408b8d057cca7"
+    }
+  },
+  "quality": {
+    "checked_at": "2026-12-31T15:36:36+00:00",
+    "files": [
+      {
+        "file": "train.csv",
+        "bytes": 121800373,
+        "rows": 3000888,
+        "columns": 6,
+        "fields": {
+          "id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 3000887,
+            "negative": 0,
+            "outliers": 0
+          },
+          "date": {
+            "type": "DATE",
+            "missing": 0,
+            "min": "2013-01-01",
+            "max": "2017-08-15"
+          },
+          "store_nbr": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 54,
+            "negative": 0,
+            "outliers": 0
+          },
+          "family": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "sales": {
+            "type": "DOUBLE",
+            "missing": 0,
+            "min": 0.0,
+            "max": 124717.0,
+            "negative": 0,
+            "outliers": 321647
+          },
+          "onpromotion": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 741,
+            "negative": 0
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "date",
+          "store_nbr",
+          "family"
+        ],
+        "duplicate_keys": 0,
+        "date_range": [
+          "2013-01-01",
+          "2017-08-15"
+        ]
+      },
+      {
+        "file": "test.csv",
+        "bytes": 1022269,
+        "rows": 28512,
+        "columns": 5,
+        "fields": {
+          "id": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 3000888,
+            "max": 3029399,
+            "negative": 0,
+            "outliers": 0
+          },
+          "date": {
+            "type": "DATE",
+            "missing": 0,
+            "min": "2017-08-16",
+            "max": "2017-08-31"
+          },
+          "store_nbr": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 54,
+            "negative": 0,
+            "outliers": 0
+          },
+          "family": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "onpromotion": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 0,
+            "max": 646,
+            "negative": 0,
+            "outliers": 1940
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "date",
+          "store_nbr",
+          "family"
+        ],
+        "duplicate_keys": 0,
+        "date_range": [
+          "2017-08-16",
+          "2017-08-31"
+        ]
+      },
+      {
+        "file": "stores.csv",
+        "bytes": 1387,
+        "rows": 54,
+        "columns": 5,
+        "fields": {
+          "store_nbr": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 54,
+            "negative": 0,
+            "outliers": 0
+          },
+          "city": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "state": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "type": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "cluster": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 17,
+            "negative": 0,
+            "outliers": 0
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "store_nbr"
+        ],
+        "duplicate_keys": 0
+      },
+      {
+        "file": "holidays_events.csv",
+        "bytes": 22309,
+        "rows": 350,
+        "columns": 6,
+        "fields": {
+          "date": {
+            "type": "DATE",
+            "missing": 0,
+            "min": "2012-03-02",
+            "max": "2017-12-26"
+          },
+          "type": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "locale": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "locale_name": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "description": {
+            "type": "VARCHAR",
+            "missing": 0
+          },
+          "transferred": {
+            "type": "BOOLEAN",
+            "missing": 0
+          }
+        },
+        "missing_cells": 0,
+        "date_range": [
+          "2012-03-02",
+          "2017-12-26"
+        ]
+      },
+      {
+        "file": "transactions.csv",
+        "bytes": 1552637,
+        "rows": 83488,
+        "columns": 3,
+        "fields": {
+          "date": {
+            "type": "DATE",
+            "missing": 0,
+            "min": "2013-01-01",
+            "max": "2017-08-15"
+          },
+          "store_nbr": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 1,
+            "max": 54,
+            "negative": 0,
+            "outliers": 0
+          },
+          "transactions": {
+            "type": "BIGINT",
+            "missing": 0,
+            "min": 5,
+            "max": 8359,
+            "negative": 0,
+            "outliers": 410
+          }
+        },
+        "missing_cells": 0,
+        "key": [
+          "date",
+          "store_nbr"
+        ],
+        "duplicate_keys": 0,
+        "date_range": [
+          "2013-01-01",
+          "2017-08-15"
+        ]
+      },
+      {
+        "file": "oil.csv",
+        "bytes": 20580,
+        "rows": 1218,
+        "columns": 2,
+        "fields": {
+          "date": {
+            "type": "DATE",
+            "missing": 0,
+            "min": "2013-01-01",
+            "max": "2017-08-31"
+          },
+          "dcoilwtico": {
+            "type": "DOUBLE",
+            "missing": 43,
+            "min": 26.19,
+            "max": 110.62,
+            "negative": 0,
+            "outliers": 0
+          }
+        },
+        "missing_cells": 43,
+        "key": [
+          "date"
+        ],
+        "duplicate_keys": 0,
+        "date_range": [
+          "2013-01-01",
+          "2017-08-31"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "rule": "sales are not negative",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "promotion counts are not negative",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "one row per date, store and family",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "every store is described",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "test starts after train ends",
+        "bad": 0,
+        "severity": "error",
+        "note": ""
+      },
+      {
+        "rule": "calendar days missing from train",
+        "bad": 4,
+        "severity": "warn",
+        "note": "Left missing, not filled with zero."
+      },
+      {
+        "rule": "calendar days missing from oil",
+        "bad": 486,
+        "severity": "warn",
+        "note": "Last known price carried forward only."
+      },
+      {
+        "rule": "transferred holidays",
+        "bad": 12,
+        "severity": "warn",
+        "note": "The original date is an ordinary day; the 'Transfer' row marks the real holiday."
+      }
+    ]
+  },
+  "cleaned_at": "2026-12-31T15:29:33+00:00",
+  "cleaning_history": [
+    {
+      "operation": "typed columns and converted to Parquet; no rows removed or changed",
+      "rows": 0
+    }
+  ],
+  "preprocessed_at": "2026-12-31T15:32:52+00:00",
+  "transformation_history": {
+    "rows": 3029400,
+    "last_date": "2017-08-15",
+    "split": "last 16 labelled days test, previous 16 valid",
+    "transformations": [
+      "joined store details",
+      "promotion_recorded is false before 2014-04-01: zero promotions there means not recorded",
+      "holiday flags by national, regional and local scope",
+      "transactions and oil only as known 16 days earlier (future values would leak)"
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+# Architecture
+
+```mermaid
+flowchart LR
+  B[Browser: React] -->|/api, same origin| A[FastAPI]
+  A --> P[(PostgreSQL: business records)]
+  D[Data pipeline] --> K[(DuckDB and Parquet: public and synthetic datasets)]
+  K -->|seed_demo.py, synthetic only| P
+  K --> M[M5 forecast experiment]
+  A -->|background task| F[Forecast training]
+  F --> P
+```
+
+| Folder | Purpose |
+|---|---|
+| `backend/app/api` | HTTP endpoints, input validation, permission checks |
+| `backend/app/services` | Business rules, independent of HTTP |
+| `backend/app/models` | Tables: `identity`, `catalog`, `operations` |
+| `backend/app/core` | Settings, database session, security, errors, logging, roles |
+| `backend/alembic` | Migrations |
+| `frontend/src` | `lib` (API client, sign-in), `components`, `pages` |
+| `supplysense`, `scripts`, `config` | Data pipeline and forecasting |
+
+## Rules the design enforces
+
+- **Companies are separated by the database.** Business rows carry `company_id`, and foreign keys include it, so a row
+  cannot point at another company's warehouse or product. Queries must still filter by company; tests cover this.
+- **Stock changes only through `inventory_transactions`.** A trigger applies each movement to `warehouse_inventory` in the
+  same transaction. Direct edits are refused, stock cannot go below zero, and history cannot be changed or deleted. This
+  guards against application mistakes, not against someone with full control of the database.
+- **An order moves in fixed steps**: draft, confirmed (stock reserved, earliest expiry first, never expired batches),
+  dispatched (stock leaves), delivered, or cancelled (stock comes back). Steps lock the order, then stock rows in id order,
+  so parallel users cannot oversell. What was ordered but not supplied is kept as unmet demand for forecasting.
+- **Imports save a whole file or nothing.** The preview runs the same code and then undoes it. Imported past sales are
+  marked `import` and never change current stock.
+- **Forecasts are tested before they are shown.** `services/forecasting.py` holds the methods (arrays only) and
+  `services/forecast_runs.py` the history, training and storage. Mean demand is chosen by squared error, the band by pinball
+  loss, and the newest test only checks the choice. One run per company and grain at a time; percentiles are never added up.
+- **Costs** (purchase cost, unit cost) are sent only to roles with `analytics:read`.
+- **One request is one database transaction**, committed before the response is sent.
+- **Actual and synthetic data stay apart.** Each company is `actual` or `synthetic`; synthetic ones always show a banner.
+- **Sessions.** The access token lasts 15 minutes and is kept in memory. The refresh token is an HttpOnly cookie that works
+  once; using a stolen copy ends that login. Changing a role or password ends the user's sessions.
+- **Roles**: Owner, Planner, Sales, Warehouse, Viewer. Permissions are defined in `backend/app/core/permissions.py`.
+
+## Choices forced by the development laptop
+
+| Wanted | Problem | Used instead |
+|---|---|---|
+| Installed PostgreSQL | No administrator rights | Portable PostgreSQL 17 |
+| psycopg | DLL blocked by Windows policy | pg8000 (pure Python) |
+| scikit-learn, statsmodels | DLLs blocked | LightGBM, and own exponential smoothing, Croston and TSB |
+| pyarrow | DLL blocked | DuckDB writes Parquet |

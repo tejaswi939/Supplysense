@@ -1,0 +1,19 @@
+# Point-of-sale export: one row per bill line. Edit the right-hand names to match the export.
+# Sale returns (negative Qty) are rejected here on purpose; load them into stock_returns.
+targets:
+  - table: sales_orders
+    dedupe: true
+    date_format: "%d-%m-%Y"
+    columns: {so_id: BillNo, retailer_id: StoreCode, warehouse_id: WarehouseCode, order_date: BillDate}
+    defaults: {status: delivered}
+  - table: sales_order_lines
+    columns:
+      so_line_id: {concat: [BillNo, LineNo]}
+      so_id: BillNo
+      product_id: ItemCode
+      qty_ordered: Qty
+      qty_fulfilled: Qty        # a POS only sees what was sold, so unmet demand is unknown
+      unit_price: Rate
+      discount_pct: {column: DiscountPct, scale: 0.01}
+      gst_rate: {column: GstPct, scale: 0.01}
+    defaults: {discount_pct: 0}

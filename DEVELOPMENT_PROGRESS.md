@@ -1,0 +1,98 @@
+# Development progress
+
+Last updated: 2026-12-31
+
+| Phase | State |
+|---|---|
+| Datasets and first forecast baseline | Done, except Online Retail (download incomplete) |
+| 1. Foundation: database, sign-in, application shell | Done |
+| 2. Business operations: records, stock, orders, analysis, imports | Done |
+| 3. Demand forecasting: history, methods, tests on past periods, forecast page | Done |
+| 4 to 8. Remaining phases of the master prompt | Not started |
+
+## Phase 3
+
+Works: daily (28 days ahead), weekly (8 weeks) and monthly (3 months) forecasts per product and warehouse, made in the
+background from the orders in the database. Seasonal naive, recent average, exponential smoothing, Croston, TSB and LightGBM
+are compared on past periods; the best expected demand and the best P10 to P90 band are stored and shown on "Demand forecast"
+with their measured accuracy. The newest test period never influences the choice.
+
+Tests on 2026-12-31: backend 130, frontend 23, data pipeline 46, and the end-to-end run in a real browser.
+
+Demo company (SYNTHETIC, 360 series), scores on the newest test period. They say nothing about real shops:
+
+| Forecast | Expected demand by | Average miss (WAPE) | Total | At or below P90 (target 90%) | Time |
+|---|---|---|---|---|---|
+| Daily | LightGBM | 64% | 13% too low | 90% | 49 s |
+| Weekly | TSB | 25% | right | 84% | 20 s |
+| Monthly | TSB | 14% | 9% too low | 72% | 3 s |
+
+Limitations:
+
+- Monthly P90 is too low (72% instead of 90%) with one year of history. Do not size safety stock with it.
+- Festivals, planned offers and price changes are not used. One year holds each festival once, too little to test an effect.
+- Demand is confirmed, dispatched and delivered orders. An order that stayed a draft or was cancelled because nothing was in
+  stock is not counted, so demand during long shortages is still underestimated.
+- The history ends with the last order before today. Whole days, weeks and months only.
+- Needs 112 days, 28 weeks or 10 months of sales. LightGBM joins only when there is enough data for it.
+- Daily, weekly and monthly forecasts are separate and do not add up to each other.
+- Training runs inside the API process, one at a time. If the server stops, the run is given up after 30 minutes.
+
+## Phase 2
+
+Works: products, categories, warehouses, retailers, suppliers and supplier prices (add, edit, search, filter, switch off);
+stock with batches, expiry, damage, corrections and capacity checks; sales orders from draft to delivery, with partial
+supply, cancellation and returns; sales analysis by day, month, product, category, retailer and warehouse; CSV and Excel
+import of products, retailers, suppliers, opening stock and past sales. The demo company has a year of synthetic sales.
+
+Tests on 2026-12-31: backend 111, frontend 18, data pipeline 46, and one end-to-end run of the whole order flow in a real
+browser. The analysis totals of the demo year equal an independent calculation from the source files.
+Times measured on this laptop: analysis of 141,105 order lines 1.3 to 2.5 s; 20,000-row imports 9 s (products), 17 s (past
+sales) and 23 s (opening stock).
+
+| Error | Cause and fix |
+|---|---|
+| Queries over 5 s were reported as "database not reachable" | pg8000 applies its connect timeout to every query; now 60 s |
+| First report after a large load took 46 s | PostgreSQL had no statistics yet; they are refreshed after each load |
+| Large imports took over a minute | One savepoint per row; now saved in groups |
+| Saving a form before its lists had loaded was blocked | The saved choice now stays selected while a list loads |
+| Enter in a search box was ignored before results arrived | It now waits for the matching results |
+
+Limitations:
+
+- Suppliers deliver through "Goods received" for now. Purchase orders and stock transfers come in phase 4.
+- Vehicles and drivers have no screens until phase 5.
+- Profit is not shown yet (phase 6). Imported past sales have no cost price, and none is guessed.
+- A product without a volume is not counted in warehouse space.
+- Cancelled orders cannot be reopened, and a delivered order is corrected with a return.
+- No printed invoices and no export of lists.
+
+## Phase 1
+
+Works: company registration, sign-in and sign-out, account lockout, 5 roles, users, business profile, audit log, live
+record counts, health checks, synthetic demo company. All tables of the master prompt exist, but most have no screens or
+endpoints yet.
+
+Tests on 2026-12-31: backend 41 passed, frontend 9 passed, data pipeline 46 passed. Checked in a headless browser: sign-in,
+wrong password, reload, invalid GSTIN, saving, audit log, phone width, sign-out. The database was stopped and restarted:
+the API answered 503 and then recovered.
+
+### Errors met and fixed
+
+| Error | Cause and fix |
+|---|---|
+| `initdb: invalid locale name "C.UTF-8"` | Windows has no such locale; the built-in provider is used with `--locale=C` |
+| Broken data rules came back as server errors | pg8000 reports them as `ProgrammingError`; now classified by SQLSTATE (409) |
+| A failed commit could follow a "saved" response | FastAPI closes dependencies after responding; now `scope="function"` |
+
+### Known limitations
+
+- Registration does not verify email addresses, and there is no "forgot password". Both need an email service.
+- The lockout is per account. There is no limit per network address, so do not put this on the internet yet.
+- Docker files come in phase 8. Docker Desktop is installed but was not running.
+- The laptop has very little free disk space (about 3 GB on 2026-12-31).
+
+## Next step
+
+Phase 4: replenishment. Purchase orders, stock transfers and order recommendations that use the expected demand (`mean`, not
+P50), its spread, supplier lead times and current stock.

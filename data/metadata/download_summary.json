@@ -1,0 +1,9 @@
+{
+  "run_at": "2026-12-31T15:23:58+00:00",
+  "results": {
+    "weather": {
+      "status": "OK",
+      "detail": "downloaded and verified"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+fastapi>=0.121           # Depends(scope=...) is required, see app/api/deps.py
+uvicorn>=0.30
+sqlalchemy>=2.0.30
+alembic>=1.13
+pg8000>=1.31            # pure Python; the binary psycopg driver does not load under this laptop's policy
+pydantic-settings>=2.4
+pyjwt>=2.9
+argon2-cffi>=23.1
+email-validator>=2.2
+httpx>=0.27             # tests
+openpyxl>=3.1           # Excel imports
+numpy>=2.0              # forecasts
+lightgbm>=4.5
+pytest>=8
+pytest-xdist>=3.5
