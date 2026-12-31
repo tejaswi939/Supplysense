@@ -42,7 +42,8 @@ KINDS = {
                           C("warehouse_code", help="Empty: the retailer's warehouse"), C("sku", True),
                           C("quantity", True, "Quantity supplied"), C("quantity_ordered", help="If more was asked for"),
                           C("unit_price", True, "Before GST"), C("discount_rate", help=RATE),
-                          C("gst_rate", help=RATE + ". Empty: the product's rate")]},
+                          C("gst_rate", help=RATE + ". Empty: the product's rate"),
+                          C("unit_cost", help="What one unit cost you. Needed for profit")]},
 }
 CONVERT = {**dict.fromkeys(("order_date", "expiry_date", "manufacture_date"), day),
            **dict.fromkeys(("gst_rate", "discount_rate"), rate),
@@ -72,6 +73,7 @@ class SalesRow(Input):
     unit_price: Money
     discount_rate: Rate = Decimal(0)
     gst_rate: Rate | None = None
+    unit_cost: Money | None = None
 
     @model_validator(mode="after")
     def supplied_within_ordered(self):
@@ -287,7 +289,8 @@ def _sales(db: Session, user: User, rows, out: Result) -> None:
             continue
         items[r.order_number, product.id] = dict(
             company_id=company, product_id=product.id, qty_ordered=r.quantity_ordered or r.quantity, qty_fulfilled=r.quantity,
-            unit_price=r.unit_price, discount_rate=r.discount_rate, gst_rate=product.gst_rate if r.gst_rate is None else r.gst_rate)
+            unit_price=r.unit_price, discount_rate=r.discount_rate, gst_rate=product.gst_rate if r.gst_rate is None else r.gst_rate,
+            unit_cost=r.unit_cost)
     out.skipped, out.created = len(skipped), len(heads)
     if out.errors or not heads:
         return

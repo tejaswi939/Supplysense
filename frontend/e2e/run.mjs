@@ -33,7 +33,7 @@ const finish = async (code) => {
   rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   process.exit(code);
 };
-setTimeout(() => { console.log("FAIL timed out"); void finish(1); }, 230_000).unref();
+setTimeout(() => { console.log("FAIL timed out"); void finish(1); }, 250_000).unref();
 
 process.on("uncaughtException", (e) => { console.log("FAIL", e.message, "\n" + output); void finish(1); });
 const vite = "node_modules/vite/bin/vite.js";
@@ -387,6 +387,23 @@ try {
     await sees("Assam Tea Hyderabad Hub 40 0 0 40 2");
   }
 
+  console.log("-- costs and profit");
+  await go("Costs and profit");
+  await sees("net revenue is not known, mostly imported past sales");
+  // 7x50 + 10x100 - 2x50 returned, and 20x100 delivered by route at the second attempt
+  await sees(`Net revenue with known cost ₹${late ? "1,250.00" : "3,250.00"}`);
+  if (!late) await sees("Delivery cost ₹1,589.76");
+  await sees("Holding cost per month");
+  await shot("profit");
+  await click("Use the last cost for Assam Tea");
+  await sees("Purchase cost updated");
+  await wait("nothing is left to check", "!document.body.innerText.includes('Purchase costs to check')");
+  await js("[...document.querySelectorAll('input[type=checkbox]')][0].click()");
+  await sees("Partly an estimate");
+  await fill("Group by", "By product");
+  await sees("Profit by product");
+  await shot("profit-product");
+
   console.log("-- cancel, reload, phone width");
   await go("Sales orders");
   await click("New order");
@@ -403,7 +420,7 @@ try {
   await cdp("Page.reload");
   await sees("Order SO-000003");
   await size(390, 800);
-  for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
+  for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/profit", "Profit before overheads"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
     await cdp("Page.navigate", { url: `http://localhost:5200${path}` });
     await sees(text);
     if (path === routePage && (await js("document.body.innerText.includes('Part of the order')"))) { failures++; console.log("FAIL a second attempt is shown as a part"); }

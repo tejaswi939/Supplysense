@@ -1,6 +1,6 @@
 # Development progress
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 | Phase | State |
 |---|---|
@@ -10,7 +10,27 @@ Last updated: 2026-12-31
 | 3. Demand forecasting: history, methods, tests on past periods, forecast page | Done |
 | 4. Replenishment: purchase orders, stock transfers, order recommendations | Done |
 | 5. Logistics: vehicles, drivers, delivery routes | Done |
-| 6 to 8. Remaining phases of the master prompt | Not started |
+| 6. Costs and profit | Done |
+| 7 and 8. Remaining phases of the master prompt | Not started |
+
+## Phase 6
+
+Works: net revenue, goods cost, delivery cost, stock losses, profit before overheads and margin, by day, month, product,
+category, retailer or warehouse, highest or lowest profit first; the value of the stock and its monthly holding cost per
+warehouse; a list of products whose last purchase price differs from the recorded cost, corrected with one click. Only for
+roles that may see costs. `backend/app/api/profit.py` starts with the exact definition.
+
+Tests on 2027-01-01: backend 185, frontend 40, and the end-to-end run in a real browser. A full year of the demo company
+(4,136 orders, 140,000 lines) takes 1.0 to 1.4 seconds.
+
+Limitations:
+
+- Goods cost is the product's purchase cost on the day the goods leave, not the price of the very batch that was sold.
+- Sales without a known cost are left out of the profit and named. An estimate with today's cost is made only on request and
+  is labelled. All past sales of the demo company are of this kind; the estimate gives a margin of 12.0% (SYNTHETIC).
+- Delivery cost is the planned cost of a route. Real fuel receipts cannot be entered yet. Orders sent without a route have none.
+- Rent, salaries and other overheads are not recorded. Holding cost is shown beside the profit, not inside it.
+- Units that a supplier delivered damaged are not counted as a loss, because it is not known whether they were credited.
 
 ## Phase 5
 
@@ -117,7 +137,6 @@ sales) and 23 s (opening stock).
 
 Limitations:
 
-- Profit is not shown yet (phase 6). Imported past sales have no cost price, and none is guessed.
 - A product without a volume is not counted in warehouse space.
 - Cancelled orders cannot be reopened, and a delivered order is corrected with a return.
 - No printed invoices and no export of lists.
@@ -149,4 +168,5 @@ the API answered 503 and then recovered.
 
 ## Next step
 
-Phase 6: costs and profit. Cost of goods, delivery costs and margins per product, retailer and warehouse.
+Phase 7. Its exact content must be confirmed with the owner: the master prompt is not in this folder. Alerts (low stock, expiry,
+late deliveries, demand changes) already have a table and permissions, but no screen.

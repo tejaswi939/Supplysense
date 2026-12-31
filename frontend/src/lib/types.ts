@@ -366,3 +366,39 @@ export interface PlanResult {
   routes: RouteRow[];
   left: { order_id: number; number: string; retailer_name: string; reason: string }[];
 }
+export interface ProfitFigures {
+  key: string;
+  label: string;
+  orders: number;
+  all_revenue: string;
+  revenue: string;
+  estimated_revenue: string;
+  goods_cost: string;
+  gross_profit: string;
+  delivery_cost: string;
+  losses: string | null;
+  profit: string;
+  margin: number | null;
+}
+export interface ProfitReport {
+  totals: ProfitFigures;
+  rows: ProfitFigures[];
+  more: boolean;
+  delivered_without_route: number;
+}
+export interface StockValue {
+  warehouse_id: number;
+  warehouse_name: string;
+  value: string;
+  damaged_value: string;
+  holding_rate_annual: string | null;
+  holding_month: string | null;
+}
+export interface CostCheck {
+  product_id: number;
+  sku: string;
+  product_name: string;
+  recorded: string;
+  last_paid: string;
+  last_date: string;
+}

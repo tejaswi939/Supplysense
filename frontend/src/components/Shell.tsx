@@ -9,6 +9,7 @@ const PAGES = [
   { to: "/", label: "Overview" },
   { to: "/orders", label: "Sales orders", needs: "sales:read" },
   { to: "/analysis", label: "Sales analysis", needs: "sales:read" },
+  { to: "/profit", label: "Costs and profit", needs: "analytics:read" },
   { to: "/forecast", label: "Demand forecast", needs: "forecasts:read" },
   { to: "/replenishment", label: "Replenishment", needs: "purchasing:read" },
   { to: "/purchase-orders", label: "Purchase orders", needs: "purchasing:read" },

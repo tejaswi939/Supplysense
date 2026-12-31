@@ -17,6 +17,7 @@ import { TransferForm, TransferPage, Transfers } from "./pages/Transfers";
 
 const Analysis = lazy(() => import("./pages/Analysis")); // the chart library loads only when needed
 const Forecast = lazy(() => import("./pages/Forecast"));
+const Profit = lazy(() => import("./pages/Profit"));
 
 function Gate({ children, open = false }: { children: ReactNode; open?: boolean }) {
   const { state, retry } = useAuth();
@@ -52,6 +53,7 @@ export function App() {
             <Route path="orders/new" element={<OrderForm />} />
             <Route path="orders/:id" element={<OrderPage />} />
             <Route path="orders/:id/edit" element={<OrderForm />} />
+            <Route path="profit" element={<Suspense fallback={<Loading />}><Profit /></Suspense>} />
             <Route path="analysis" element={<Suspense fallback={<Loading />}><Analysis /></Suspense>} />
             <Route path="forecast" element={<Suspense fallback={<Loading />}><Forecast /></Suspense>} />
             <Route path="replenishment" element={<Replenishment />} />

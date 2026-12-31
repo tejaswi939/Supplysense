@@ -344,7 +344,7 @@ def take_off(db: Session, user: User, route_id: int, ids: list[int] | None = Non
         else:
             for d in chosen:
                 if d.sales_order_id == i:
-                    d.status = "failed"
+                    d.status, d.stop_sequence = "failed", None      # it was never on the vehicle, so it bears no trip cost
             db.flush()
             _settle(db, user, i)
     for r in db.scalars(select(DeliveryRoute).where(DeliveryRoute.id.in_(touched)).order_by(DeliveryRoute.id)
