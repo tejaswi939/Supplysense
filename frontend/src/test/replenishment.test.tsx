@@ -36,7 +36,7 @@ const sent = (calls: { key: string; body: any }[], key: string) => calls.filter(
 
 const WHY = { available: 30, incoming: 0, leaving: 0, per_day: 10, days: 11, expected_demand: 110, safety_stock: 12, order_level: 122, order_up_to: 192, days_left: 3, lead_time_days: 4, review_days: 7, service_level: 0.95, notes: ["raised_to_minimum_order"], urgent: true };
 const REC = { id: 5, warehouse_id: 1, warehouse_name: "Hub", product_id: 7, sku: "TEA", product_name: "Assam Tea", unit: "case", source: "supplier", source_name: "Tea Estate", quantity: "162.000", expected_date: "2026-02-05", expected_cost: "11340.00", explanation: WHY };
-const STATUS = { forecast_until: "2026-01-31", calculated_at: "2026-02-01T05:00:00Z", review_days: 14, service_level: 0.98, open: 1, urgent: 1, no_supplier: 2 };
+const STATUS = { forecast_until: "2026-01-31", calculated_at: "2026-02-01T05:00:00Z", review_days: 14, service_level: 0.98, open: 1, urgent: 1, no_supplier: 2, late_weight: 0.1, budget: null, cost: "11340.00", postponed: 0, postponed_cost: null };
 
 test("recommendations are explained and turned into draft orders", async () => {
   let open = true;
@@ -61,9 +61,22 @@ test("the last settings are kept and can be changed", async () => {
   const calls = start("/replenishment", { "GET /replenishment/status": () => [200, STATUS], "GET /replenishment": () => [200, page(REC)], "POST /replenishment/calculate": () => [200, { created: 0 }] });
   expect(await screen.findByLabelText("You order every")).toHaveValue("14");
   await userEvent.selectOptions(screen.getByLabelText("Target: demand covered"), "95%");
+  await userEvent.type(screen.getByLabelText("Budget before GST, ₹"), "50000");
+  await userEvent.selectOptions(screen.getByLabelText("Always late counts as"), "Price only");
   await userEvent.click(screen.getByRole("button", { name: "Calculate" }));
-  expect(await screen.findByText("Nothing needs to be ordered now")).toBeVisible();
-  expect(sent(calls, "POST /replenishment/calculate")).toEqual([{ review_days: 14, service_level: 0.95 }]);
+  expect(await screen.findByText("Nothing can be ordered now")).toBeVisible();
+  expect(sent(calls, "POST /replenishment/calculate")).toEqual([{ review_days: 14, service_level: 0.95, budget: "50000", late_weight: 0 }]);
+});
+
+test("postponed purchases give their reason and cannot be ordered", async () => {
+  const record = { name: "Tea Estate", orders: 12, late: 0.05, damaged: 0.01, cheaper: { name: "Cheap Tea", orders: 8, late: 0.5, damaged: 0, } };
+  const later = { ...REC, explanation: { ...WHY, postponed: "budget", supplier: record } };
+  start("/replenishment", { "GET /replenishment/status": () => [200, { ...STATUS, open: 0, postponed: 1, postponed_cost: "11340.00" }], "GET /replenishment": () => [200, page(later)] });
+  await userEvent.click(await screen.findByRole("button", { name: "Show them" }));
+  expect(await screen.findByText("Not within the budget")).toBeVisible();
+  expect(screen.getByText("Cheap Tea has a lower price, but 50% of its 8 orders were late and 0% of the goods damaged.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Create draft orders" })).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
 test("readers see neither costs nor buttons", async () => {

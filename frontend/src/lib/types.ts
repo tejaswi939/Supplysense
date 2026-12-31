@@ -251,13 +251,28 @@ export interface Recommendation {
     service_level: number;
     notes: string[];
     urgent: boolean;
+    postponed?: "space" | "budget" | null;
+    moved?: number;
+    supplier?: (SupplierRecord & { cheaper: SupplierRecord | null }) | null;
   };
+}
+/** Null: fewer than 5 orders to judge by. */
+export interface SupplierRecord {
+  name: string;
+  orders: number | null;
+  late: number | null;
+  damaged: number | null;
 }
 export interface ReplenishmentStatus {
   forecast_until: string | null;
   calculated_at: string | null;
-  review_days: number | null;
-  service_level: number | null;
+  review_days: number;
+  service_level: number;
+  late_weight: number;
+  budget: string | null;
+  cost: string | null;
+  postponed: number;
+  postponed_cost: string | null;
   open: number;
   urgent: number;
   no_supplier: number;

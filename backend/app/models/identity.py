@@ -23,6 +23,7 @@ class Company(Row, Updated, Base):
     currency: Mapped[str] = mapped_column(String(3), server_default="INR")
     data_class: Mapped[str] = mapped_column(String(10), server_default="actual")   # never mixed within a company
     routing: Mapped[dict | None] = mapped_column(JSONB)                             # last used settings for planning deliveries
+    replenishment: Mapped[dict | None] = mapped_column(JSONB)                       # settings of the last calculation
     order_cost: Mapped[Money | None]                       # work and paperwork of placing one purchase order
     alerts_checked_at: Mapped[datetime | None]
 

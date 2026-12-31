@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import insert, select
 
-from app.models import ForecastResult, ForecastRun, ReplenishmentRecommendation as R
-from app.services.replenishment import Item, Offer, levels, plan
+from app.models import ForecastResult, ForecastRun, PurchaseOrder, ReplenishmentRecommendation as R
+from app.services.replenishment import Item, Offer, levels, plan, share
 
 DAY = datetime.now(ZoneInfo("Asia/Kolkata")).date()
 OFFER = Offer(1, cost=2.0, minimum=1, lead=4, lead_sd=1)
@@ -52,14 +52,61 @@ def test_nothing_is_guessed_or_ordered_without_need():
     assert plan([replace(ITEM, daily=(0.0,) * 28, sigma=0)], 7, 0.95) == []
 
 
-def test_spare_stock_elsewhere_is_used_once():
+def test_spare_stock_elsewhere_is_used_first():
     rich = replace(ITEM, warehouse_id=9, available=500)
-    a, b = plan([ITEM, replace(ITEM, warehouse_id=2), rich], 7, 0.95)
-    assert (a["source"], a["from_warehouse_id"], b["source"]) == ("transfer", 9, "supplier")
-    left = rich.available - a["quantity"]
-    assert left >= levels(rich, 7, 0.95).up_to          # the sender keeps its own full level
+    full = levels(ITEM, 7, 0.95).up_to
+    one, = plan([ITEM, rich], 7, 0.95)
+    assert (one["source"], one["from_warehouse_id"], one["quantity"]) == ("transfer", 9, math.ceil(full))
     # stock that is only on its way cannot be sent
     assert all(r["source"] == "supplier" for r in plan([ITEM, replace(rich, available=0, incoming=500)], 7, 0.95))
+
+
+def test_scarce_stock_is_shared_so_that_all_last_equally_long():
+    assert share([(0, 10, 100), (0, 5, 50)], 200) == [100, 50]
+    assert share([(0, 10, 100), (0, 5, 50)], 90) == [60, 30]            # 6 days each
+    assert share([(20, 10, 100), (0, 10, 100)], 60) == [20, 40]         # 4 days each, with what is there
+    assert share([(0, 10, 100), (0, 10, 100)], 10) == [0, 0]            # half a day each is not worth a trip
+    needy = [replace(ITEM, warehouse_id=w) for w in (1, 2)]
+    rich = replace(ITEM, warehouse_id=9, available=levels(ITEM, 7, 0.95).up_to + 100.5)
+    found = plan([*needy, rich], 7, 0.95)
+    sent = {r["warehouse_id"]: r["quantity"] for r in found if r["source"] == "transfer"}
+    assert sent == {1: 50, 2: 50} and all("shared_fairly" in r["explanation"]["notes"] for r in found if r["source"] == "transfer")
+    # the rest is bought
+    bought = {r["warehouse_id"]: r["quantity"] for r in found if r["source"] == "supplier"}
+    assert bought == {w: math.ceil(levels(ITEM, 7, 0.95).up_to) - 50 for w in (1, 2)}
+
+
+def test_one_warehouse_can_be_supplied_by_two():
+    full = levels(ITEM, 7, 0.95).up_to
+    rich = [replace(ITEM, warehouse_id=w, available=full + 120.5) for w in (8, 9)]
+    found = plan([ITEM, *rich], 7, 0.95)
+    assert [r["from_warehouse_id"] for r in found] == [8, 9] and sum(r["quantity"] for r in found) == math.ceil(full)
+
+
+def test_the_budget_goes_to_the_most_urgent_first():
+    calm, urgent = replace(ITEM, available=60), replace(ITEM, product_id=2)
+    whole = [r["quantity"] for r in plan([calm, urgent], 7, 0.95)]
+    a, b = plan([calm, urgent], 7, 0.95, budget=whole[0] * 2 + 41)
+    assert (a["product_id"], a["quantity"], a["postponed"]) == (2, whole[0], None)
+    assert (b["product_id"], b["quantity"], b["postponed"]) == (1, 20, None) and "limited_by_budget" in b["explanation"]["notes"]
+    a, b = plan([calm, replace(urgent, offer=replace(OFFER, minimum=50))], 7, 0.95, budget=99)
+    assert (a["postponed"], b["postponed"], b["quantity"]) == ("budget", None, 49)     # below the minimum order: cannot be reduced
+    assert all(r["postponed"] == "budget" for r in plan([calm, urgent], 7, 0.95, budget=0))
+
+
+def test_goods_must_fit_when_they_arrive():
+    big = replace(ITEM, volume=0.5)
+    r, = plan([big], 7, 0.95, space={1: 30.0})
+    assert (r["quantity"], r["postponed"]) == (60, None) and "limited_by_space" in r["explanation"]["notes"]
+    # 40 units, 20 m3, are sold before the order arrives after 4 days
+    r, = plan([replace(big, available=50)], 7, 0.95, space={1: 0.0})
+    assert r["quantity"] == 40
+    r, = plan([big], 7, 0.95, space={1: 0.2})
+    assert r["postponed"] == "space"
+    assert "size_unknown" in plan([ITEM], 7, 0.95, space={1: 0.0})[0]["explanation"]["notes"]
+    # a second product gets only what the first one leaves
+    a, b = plan([big, replace(big, product_id=2)], 7, 0.95, space={1: 150.0})
+    assert b["postponed"] is None and (a["quantity"] + b["quantity"]) * 0.5 == 150
 
 
 # --- through the API
@@ -153,6 +200,45 @@ def test_a_new_calculation_replaces_the_old_one_and_rejecting(store, db):
     store.ok("POST", "/replenishment/reject", ids=[new["id"]])
     assert store.ok("GET", "/replenishment")["total"] == 0
     assert list(db.scalars(select(R.status).order_by(R.id))) == ["expired", "rejected"]
+
+
+def test_what_does_not_fit_into_the_budget_is_shown_as_postponed(store, register):
+    store.forecast()
+    assert recommend(store, budget="350") and store.ok("GET", "/replenishment")["items"][0]["quantity"] == "5.000"
+    assert recommend(store, budget="349") == []
+    s = store.ok("GET", "/replenishment/status")
+    assert (s["open"], s["postponed"], s["postponed_cost"], s["budget"]) == (0, 1, "12600.00", "349")
+    late, = store.ok("GET", "/replenishment?postponed=true")["items"]
+    assert late["explanation"]["postponed"] == "budget"
+    assert code(store.call("POST", "/replenishment/accept", ids=[late["id"]])) == (409, "changed")
+    viewer = store.call("GET", "/replenishment/status", store.sign_in("Viewer")).json()
+    assert (viewer["postponed"], viewer["postponed_cost"], viewer["budget"], viewer["cost"]) == (1, None, None, None)
+    recommend(store)
+    assert store.ok("GET", "/replenishment?postponed=true")["total"] == 0
+
+
+def test_space_already_promised_is_not_used_twice(store):
+    store.forecast(daily={(store.wh, store.product): 10, (store.wh, store.add_product("P2", volume_m3="0.02")): 0.01})
+    other = store.ok("POST", "/supplier-products", supplier_id=store.supplier, product_id=store.add_product("P3", volume_m3="0.1"), unit_cost="1",
+                     min_order_qty="1", lead_time_mean_days="4")
+    store.ok("POST", "/purchase-orders", supplier_id=store.supplier, warehouse_id=store.wh, items=[{"product_id": other["product_id"], "quantity": "95"}])
+    rec, = recommend(store)                                         # 10 m3, of which 9.5 are on order
+    assert rec["quantity"] == "50.000" and "limited_by_space" in rec["explanation"]["notes"]
+
+
+def test_an_unreliable_supplier_must_be_much_cheaper(store, db):
+    store.forecast()
+    good = store.ok("POST", "/suppliers", code="S2", name="Punctual")["id"]
+    store.ok("POST", "/supplier-products", supplier_id=good, product_id=store.product, unit_cost="72", min_order_qty="1", lead_time_mean_days="4", lead_time_std_days="0")
+    assert recommend(store)[0]["source_name"] == "Tea Estate"       # nothing is known about either
+    for n in range(5):
+        db.add(PurchaseOrder(company_id=store.company, number=f"OLD-{n}", supplier_id=store.supplier, warehouse_id=store.wh, status="received",
+                             order_date=DAY - timedelta(days=30), expected_date=DAY - timedelta(days=26), received_date=DAY - timedelta(days=20)))
+    db.commit()
+    rec, = recommend(store)                                         # always late: 70 counts as 77
+    assert rec["source_name"] == "Punctual"
+    assert rec["explanation"]["supplier"]["cheaper"] == {"name": "Tea Estate", "orders": 5, "late": 1.0, "damaged": 0.0}
+    assert recommend(store, late_weight=0)[0]["source_name"] == "Tea Estate"
 
 
 def test_roles_and_companies(store, register):

@@ -284,7 +284,7 @@ class ReplenishmentRecommendation(Tenant, Updated, Base):
     __tablename__ = "replenishment_recommendations"
     __table_args__ = tenant_args(
         Index("ix_replenishment_status", "company_id", "status"), check("quantity_positive", "quantity > 0"),
-        one_of("source", ("supplier", "transfer")), one_of("status", ("open", "accepted", "rejected", "expired")),
+        one_of("source", ("supplier", "transfer")), one_of("status", ("open", "postponed", "accepted", "rejected", "expired")),
         check("one_source", "(source = 'supplier' AND supplier_id IS NOT NULL AND from_warehouse_id IS NULL) OR "
                             "(source = 'transfer' AND from_warehouse_id IS NOT NULL AND supplier_id IS NULL)"),
         refs={"warehouse_id": "warehouses", "product_id": "products", "supplier_id": "suppliers",

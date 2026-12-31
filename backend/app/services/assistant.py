@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from ..api import profit as profit_api, sales as sales_api
 from ..core.errors import ApiError
-from ..models import (Batch, Category, DeliveryRoute, Product, PurchaseOrder, ReplenishmentRecommendation, Retailer, Supplier, User, Vehicle, Warehouse,
+from ..models import (Batch, Category, DeliveryRoute, Product, PurchaseOrder, Retailer, Supplier, User, Vehicle, Warehouse,
                       SalesOrder, WarehouseInventory)
 from . import delivery, forecast_runs, performance, replenishment
 from .stock import today
@@ -157,19 +157,22 @@ def stockout(ask: Ask) -> Answer:
 
 def reorder(ask: Ask) -> Answer:
     everything, keep, products, places = _items(ask)
-    R = ReplenishmentRecommendation
-    last = ask.db.scalar(select(R.explanation).where(R.company_id == ask.user.company_id).order_by(R.id.desc()).limit(1)) or {}
-    review, service = last.get("review_days", 7), last.get("service_level", 0.95)
+    used = replenishment.settings_of(ask.company)
+    review, service, budget = used["review_days"], used["service_level"], used["budget"]
     chosen = {(i.warehouse_id, i.product_id) for i in keep}
     suppliers = dict(ask.db.execute(select(Supplier.id, Supplier.name).where(Supplier.company_id == ask.user.company_id)).all())
     # planned for everything, because spare stock is shared, and narrowed afterwards
-    plan = [r for r in replenishment.plan(everything, review, service) if (r["warehouse_id"], r["product_id"]) in chosen]
+    found = replenishment.plan(everything, review, service, None if budget is None else float(budget), replenishment.free_space(ask.db, ask.company))
+    found = [r for r in found if (r["warehouse_id"], r["product_id"]) in chosen]
+    plan, later = [r for r in found if not r["postponed"]], sum(bool(r["postponed"]) for r in found)
     plan.sort(key=lambda r: (not r["explanation"]["urgent"], r["explanation"]["days_left"] or 0))
     urgent = sum(r["explanation"]["urgent"] for r in plan)
     rows, total = _cut(ask, [[products[r["product_id"]][0], places[r["warehouse_id"]], r["quantity"],
                               suppliers[r["supplier_id"]] if r["supplier_id"] else f"Move from {places[r['from_warehouse_id']]}", "Yes" if r["explanation"]["urgent"] else "No"] for r in plan])
     text = (f"{_plural(total, 'product')} should be ordered or moved now (counted per warehouse), {urgent:,} of them urgent. First: {n(rows[0][2])} of {rows[0][0]} for {rows[0][1]}." if rows
-            else "Nothing needs to be ordered today.")
+            else "Nothing can be ordered now." if later else "Nothing needs to be ordered today.")
+    if later:
+        text += f" {_plural(later, 'more purchase does', 'more purchases do')} not fit into the warehouse space or the budget."
     return Answer(text, f"The rule of the Replenishment page: expected demand until the next order arrives, plus safety stock. You order every {review} days, service level {service:.0%}. "
                   "Products without a supplier and a known lead time are left out.", "/replenishment", ask.where(),
                   [("Product", "text"), ("Warehouse", "text"), ("Quantity", "qty"), ("From", "text"), ("Urgent", "text")], rows, total)
