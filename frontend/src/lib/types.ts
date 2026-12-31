@@ -453,3 +453,15 @@ export interface Dashboard {
   deliveries: { routes: number; km: number; cost: number | null; utilisation: number | null; delivered: number; failed: number; success_rate: number | null } | null;
   forecast: { method: string; wape: number; bias: number; trained_until: string } | null;
 }
+export interface AssistantAnswer {
+  status: "answered" | "not_understood" | "not_allowed" | "not_possible";
+  text: string;
+  topic: string | null;
+  how: string | null;
+  path: string | null;
+  scope: string | null;
+  ignored: string[];
+  columns: { label: string; kind: "text" | "qty" | "money" | "percent" | "date" }[];
+  rows: (string | number | null)[][];
+  total: number;
+}

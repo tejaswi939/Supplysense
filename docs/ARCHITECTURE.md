@@ -58,3 +58,12 @@ flowchart LR
 | psycopg | DLL blocked by Windows policy | pg8000 (pure Python) |
 | scikit-learn, statsmodels | DLLs blocked | LightGBM, and own exponential smoothing, Croston and TSB |
 | pyarrow | DLL blocked | DuckDB writes Parquet |
+
+## Figures, alerts and answers
+
+- One calculation per figure. `services/performance.py` (stock, suppliers, warehouses, deliveries), `services/replenishment.py`,
+  `api/sales.py` and `api/profit.py` hold them; the dashboard, the reports, the alerts and the assistant only call them.
+- A value the data cannot support is null and shown as "Not known", never as zero.
+- Profit is net revenue less goods cost, delivery cost and stock losses. Sales without a known goods cost stay outside.
+- An alert has a key per risk. A check adds, updates and closes alerts by that key; a check that could not run closes nothing.
+- The assistant has no free SQL and no language model. Patterns choose one of the calculations above, after a permission check.

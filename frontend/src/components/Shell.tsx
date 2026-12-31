@@ -7,6 +7,7 @@ import { useToast } from "./ui";
 /** Only pages that work are listed. Add a page here when its module is finished. */
 const PAGES = [
   { to: "/", label: "Overview" },
+  { to: "/assistant", label: "Ask a question" },
   { to: "/alerts", label: "Risks and alerts", needs: "alerts:read" },
   { to: "/orders", label: "Sales orders", needs: "sales:read" },
   { to: "/analysis", label: "Sales analysis", needs: "sales:read" },
@@ -43,7 +44,7 @@ export function Shell() {
           </button>
         </div>
         <div className={`${open ? "flex" : "hidden"} min-h-0 grow flex-col md:flex`}>
-          <nav aria-label="Main" className="min-h-0 grow space-y-1 overflow-y-auto px-3 pb-3">
+          <nav aria-label="Main" className="min-h-0 grow space-y-1 overflow-y-auto px-3 pb-3 [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin]">
             {PAGES.filter((p) => (!p.needs || me.can(p.needs)) && (!p.anyOf || p.anyOf.some(me.can))).map((p) => (
               <NavLink
                 key={p.to}

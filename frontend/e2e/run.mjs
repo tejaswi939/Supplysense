@@ -424,6 +424,18 @@ try {
   await sees("Net revenue by day");
   await shot("dashboard");
 
+  console.log("-- assistant");
+  await go("Ask a question");
+  await fill("Your question", "How much Assam Tea is in stock?");
+  await click("Ask");
+  await sees("70 units of Assam Tea are in stock, in 2 warehouses.");
+  await click("Which products may run out of stock next week?");
+  await sees("may run out within 7 days");
+  await fill("Your question", "What is the weather?");
+  await click("Ask");
+  await sees("I cannot answer that.");
+  await shot("assistant");
+
   console.log("-- cancel, reload, phone width");
   await go("Sales orders");
   await click("New order");
@@ -440,7 +452,7 @@ try {
   await cdp("Page.reload");
   await sees("Order SO-000003");
   await size(390, 800);
-  for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/profit", "Profit before overheads"], ["/alerts", "Last checked"], ["/reports/stock", "Age of the stock"], ["/", "Open risks"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
+  for (const [path, text] of [["/orders", "SO-000003"], ["/orders/new", "New order"], ["/products", "Assam Tea"], ["/inventory", "On hand"], ["/analysis", "Net revenue before GST"], ["/forecast", "How accurate is it?"], ["/profit", "Profit before overheads"], ["/alerts", "Last checked"], ["/assistant", "You can ask"], ["/reports/stock", "Age of the stock"], ["/", "Open risks"], ["/replenishment", "You order every"], ["/purchase-orders", "PO-000001"], ["/transfers", "TR-000001"], ["/routes", "DR-000001"], [routePage, "Night Shop"], ["/routes/plan", "Average speed, km/h"], ["/vehicles", "TS09-1"], ["/import", "What to import"]]) {
     await cdp("Page.navigate", { url: `http://localhost:5200${path}` });
     await sees(text);
     if (path === routePage && (await js("document.body.innerText.includes('Part of the order')"))) { failures++; console.log("FAIL a second attempt is shown as a part"); }

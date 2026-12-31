@@ -4,6 +4,7 @@ import { Shell } from "./components/Shell";
 import { ErrorNote, Loading, PageHeader, ToastProvider } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { Alerts } from "./pages/Alerts";
+import { Assistant } from "./pages/Assistant";
 import { Categories, Products, Retailers, Supplier, Suppliers, Warehouses } from "./pages/Catalog";
 import { Import } from "./pages/Import";
 import { Inventory } from "./pages/Inventory";
@@ -72,6 +73,7 @@ export function App() {
             <Route path="routes/:id" element={<RoutePage />} />
             <Route path="vehicles" element={<Vehicles />} />
             <Route path="vehicles/drivers" element={<Drivers />} />
+            <Route path="assistant" element={<Assistant />} />
             <Route path="alerts" element={<Alerts />} />
             <Route path="reports/*" element={<Reports />} />
             <Route path="import" element={<Import />} />

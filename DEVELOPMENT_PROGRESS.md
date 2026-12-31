@@ -11,7 +11,24 @@ Last updated: 2027-01-01
 | 4. Replenishment: purchase orders, stock transfers, order recommendations | Done |
 | 5. Logistics: vehicles, drivers, delivery routes | Done |
 | 6. Costs and profit | Done |
-| 7 and 8. Remaining phases of the master prompt | Not started |
+| 7. Assistant | Done |
+| 8. Testing and deployment, and the gaps listed below | Not started |
+
+## Phase 7
+
+Works: "Ask a question" answers 17 kinds of questions about stock, reordering, expiry, suppliers, purchase orders, routes,
+vehicles, demand, sales and profit. Names of products, warehouses, categories, retailers and suppliers and common periods narrow
+the answer. Each answer says what it covers, how it was calculated and which words were not used. Roles see only what the pages
+would show them. Rules: `backend/app/services/assistant.py`.
+
+Tests on 2027-01-01: backend 209, frontend 47, and the end-to-end run in a real browser. Five answers for the demo company were
+also compared with separately written SQL; that found one error (a fall of exactly 20% was not listed), now fixed.
+
+Limitations:
+
+- No language model. Word patterns choose a fixed calculation, so it understands English questions of these kinds only.
+- Questions that exclude something, compare two things or ask for reasons are refused.
+- Earlier questions are not remembered, and the conversation is gone when the page is left.
 
 ## Phase 6
 
@@ -189,4 +206,4 @@ Found by comparing it with the code on 2027-01-01. None of this is claimed to wo
 
 ## Next step
 
-Phase 7: the assistant. It answers from the same queries as the pages and says so when it cannot answer.
+Phase 8, starting with the gaps above. Free disk space first: Docker images do not fit on drive C: (about 800 MB free).
