@@ -12,7 +12,54 @@ Last updated: 2027-01-01
 | 5. Logistics: vehicles, drivers, delivery routes | Done |
 | 6. Costs and profit | Done |
 | 7. Assistant | Done |
-| 8. Testing and deployment, and the gaps listed below | Not started |
+| 8. Missing parts of the master prompt, Docker, installation guide | Done |
+
+The sections below describe each phase as it was when it ended. Phase 8 removed some of the limitations listed there.
+
+## Phase 8
+
+Added:
+
+- **Replenishment**: a budget, free warehouse space, fair sharing of scarce stock, transfers from several warehouses, and supplier
+  reliability (late and damaged deliveries) in the choice. What does not fit is listed as postponed with the reason.
+- **Forecast**: festivals and promotions with the change you expect, what earlier ones did, weekday and monthly pattern, and
+  labels for trend and demand type.
+- **Costs**: orders placed, ordering cost and missed sales, shown beside the profit and not mixed into it.
+- **Compare ordering rules** (Reports): today's rule and the one of the Replenishment page on the same past demand.
+- **Routes**: a map, and road distances from an OSRM server of your own.
+- **Risks** are checked automatically every hour.
+- **Docker** and [docs/INSTALL.md](docs/INSTALL.md).
+
+Tests on 2027-01-01: backend 241, frontend 55, data pipeline 46, and the end-to-end run in a real browser. The same browser run
+passed against the Docker containers, on Windows with Docker Desktop. Also tried there: demo company, forecast, backup, deleting
+everything, restore, and road distances from a real OSRM server with a small map (Monaco). A map of India was not tried.
+
+Response times on the demo company: every page under 0.6 s, comparing ordering rules 3 s.
+
+Comparison on the demo company (SYNTHETIC, 180 days, 20 runs with random delivery times). It says nothing about a real business:
+
+| | Rule: below 7 days, fill to 30 | Replenishment page |
+|---|---|---|
+| Demand supplied | 82.8% | 99.3% |
+| Average stock | ₹65.1 lakh | ₹91.0 lakh |
+| Total cost | Not known, the demo has no cost per order | Not known |
+
+| Error | Cause and fix |
+|---|---|
+| The readiness check failed after migration 0006 | It called Alembic while being loaded; now only while it runs |
+| A fresh installation was impossible | `ortools` was misspelled and `python-multipart` missing in the requirements; found by building the images |
+| LightGBM did not load on the laptop | `vcomp140.dll` had disappeared with an uninstalled Visual C++ runtime; see docs/INSTALL.md |
+| Old recommendations could be clicked while new ones loaded | The buttons now wait for the new list |
+
+Limitations:
+
+- An event changes the forecast only by the percentage you enter, and only if it starts after the last day with sales.
+- The comparison of ordering rules uses averages of the last 28 days, not the forecast, because past forecasts are not stored.
+- The map connects the stops with straight lines, also when the distance follows the roads. Traffic is not included.
+- Risks are shown in the application, not sent by e-mail. No e-mail service is connected, so there is also no "forgot password".
+- The forecast is still updated by hand.
+- No limit on sign-in attempts per network address. Use it inside your own network or VPN, behind HTTPS.
+- DuckDB is used only in the data pipeline; Statsmodels and Geopy are not used. PostgreSQL and our own formulas do that work.
 
 ## Phase 7
 
@@ -189,21 +236,8 @@ the API answered 503 and then recovered.
 
 - Registration does not verify email addresses, and there is no "forgot password". Both need an email service.
 - The lockout is per account. There is no limit per network address, so do not put this on the internet yet.
-- Docker files come in phase 8. Docker Desktop is installed but was not running.
-- The laptop has very little free disk space (about 3 GB on 2026-12-31).
-
-## Still missing from the master prompt
-
-Found by comparing it with the code on 2027-01-01. None of this is claimed to work.
-
-- Forecast: festivals and promotions, trend labels.
-- Replenishment: a budget limit, warehouse space as a limit, sharing scarce stock fairly, supplier reliability in the choice.
-- Routes: road distances (OSRM) and a map. Distances are labelled estimates from coordinates.
-- Costs: cost of orders placed and of sales missed; comparison of today's policy with the optimised one. No saving is claimed.
-- Alerts are found on request, not by a timer, and are not sent by e-mail.
-- DuckDB, Statsmodels and Geopy are not used: PostgreSQL and our own formulas do that work.
-- Docker and installation instructions for a server (phase 8).
 
 ## Next step
 
-Phase 8, starting with the gaps above. Free disk space first: Docker images do not fit on drive C: (about 800 MB free).
+Try it with real data of one distributor: import products, retailers, suppliers, opening stock and at least 112 days of sales, then
+compare the forecast's measured accuracy and the ordering rules with how the business works today.

@@ -49,7 +49,7 @@ export default function RouteMap({ start, stops }: { start: Place; stops: Place[
   };
   return (
     <section aria-label="Map" className="card mb-6 overflow-hidden">
-      <div ref={box} className="isolate h-80 bg-canvas" />
+      <div ref={box} className="isolate h-80 bg-canvas!" />
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm">
         <p className="text-muted">The lines show the order of the stops, not the streets.</p>
         <button type="button" className="btn-plain" onClick={toggle}>{streets ? "Hide streets" : "Show streets"}</button>

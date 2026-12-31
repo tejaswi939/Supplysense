@@ -18,6 +18,7 @@ flowchart LR
 | `backend/app/models` | Tables: `identity`, `catalog`, `operations` |
 | `backend/app/core` | Settings, database session, security, errors, logging, roles |
 | `backend/alembic` | Migrations |
+| `docker`, `docker-compose.yml` | Images for the API, the web server and the demo data |
 | `frontend/src` | `lib` (API client, sign-in), `components`, `pages` |
 | `supplysense`, `scripts`, `config` | Data pipeline and forecasting |
 
@@ -34,15 +35,24 @@ flowchart LR
 - **Purchase orders and transfers** use the same ledger, lock order (document, warehouse, stock rows by id) and batch rules
   as sales. A delivery sent twice is booked once.
 - **Recommendations are only proposals.** `services/replenishment.py` explains the formula; `plan` is free of database code.
-  Each one stores its inputs. Open and draft documents count as stock on the way, so nothing is ordered twice.
+  Space and budget go to the most urgent products first; what does not fit is stored as postponed. Scarce stock is shared so
+  that every warehouse lasts equally long. Each one stores its inputs. Open and draft documents count as stock on the way, so nothing is ordered twice.
 - **Delivery routes.** `services/routing.py` is the optimiser (OR-Tools) without database code; `services/delivery.py` saves its
   plans and moves orders and stock. The plan is computed without locks, then the inputs are read again under a lock, and the
   plan is refused if anything changed. Route steps queue per warehouse, then lock orders by id, then stock rows by id.
+- **Distances.** `services/roads.py` asks an OSRM server for all distances of a plan at once. If it is missing or one answer is,
+  the whole plan uses estimates, so the two are never mixed, and every route records which kind it has.
 - **Imports save a whole file or nothing.** The preview runs the same code and then undoes it. Imported past sales are
   marked `import` and never change current stock.
 - **Forecasts are tested before they are shown.** `services/forecasting.py` holds the methods (arrays only) and
   `services/forecast_runs.py` the history, training and storage. Mean demand is chosen by squared error, the band by pinball
   loss, and the newest test only checks the choice. One run per company and grain at a time; percentiles are never added up.
+- **Events change a forecast only by the percentage a user enters** (`services/events.py`). What earlier events did is measured
+  against the same weekdays around them and shown as a hint; it is never applied by itself.
+- **Ordering rules are compared, not claimed.** `services/policy.py` runs both rules on the same past demand with the same
+  suppliers and random delivery times. Neither rule sees the future.
+- **Risks are checked by a timer** in the API process (`services/timer.py`). A row lock per company keeps several processes from
+  doing the same work.
 - **Costs** (purchase cost, unit cost) are sent only to roles with `analytics:read`.
 - **One request is one database transaction**, committed before the response is sent.
 - **Actual and synthetic data stay apart.** Each company is `actual` or `synthetic`; synthetic ones always show a banner.
@@ -67,3 +77,16 @@ flowchart LR
 - Profit is net revenue less goods cost, delivery cost and stock losses. Sales without a known goods cost stay outside.
 - An alert has a key per risk. A check adds, updates and closes alerts by that key; a check that could not run closes nothing.
 - The assistant has no free SQL and no language model. Patterns choose one of the calculations above, after a permission check.
+
+## With Docker
+
+```mermaid
+flowchart LR
+  U[Browser] -->|port 8080| W[web: nginx, built frontend]
+  W -->|/api| A[api: migrations, then FastAPI]
+  A --> D[(db: PostgreSQL, volume)]
+  A -.->|optional| O[osrm: road distances]
+```
+
+Only the web server is reachable from outside, by default only from the same computer. The application's database account has no
+administrator rights, and the containers of the API and the web server do not run as root.

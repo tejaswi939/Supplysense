@@ -130,6 +130,7 @@ def main() -> None:
                        "cost_per_trip": r["cost_per_trip"]} for r in rows("drivers")], "code")
         history(db, company, wh, prod, shops)
         note = Path.home() / ".supplysense" / "demo_login"
+        note.parent.mkdir(exist_ok=True)
         note.write_text(f"{EMAIL}\n{password}\n")
     print(f"Demo company created. Sign-in details: {note}")
 

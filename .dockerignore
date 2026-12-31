@@ -1,0 +1,17 @@
+# only what the images need: no data, no secrets, no local builds
+*
+!backend
+!frontend
+!docker
+!supplysense
+!scripts
+!config
+!requirements.txt
+backend/tests
+frontend/node_modules
+frontend/dist
+frontend/e2e
+**/__pycache__
+**/.pytest_cache
+**/.env
+**/*.env

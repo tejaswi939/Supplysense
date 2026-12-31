@@ -1,0 +1,66 @@
+# docs/INSTALL.md explains the first start, updates and backups
+name: supplysense
+
+x-api: &api
+  init: true
+  environment: &env
+    SUPPLYSENSE_ENVIRONMENT: production
+    SUPPLYSENSE_DATABASE_URL: postgresql+pg8000://supplysense:${SUPPLYSENSE_DB_PASSWORD:?create .env first, see docs/INSTALL.md}@db:5432/supplysense
+    SUPPLYSENSE_JWT_SECRET: ${SUPPLYSENSE_JWT_SECRET:?create .env first, see docs/INSTALL.md}
+    SUPPLYSENSE_ALLOW_REGISTRATION: ${SUPPLYSENSE_ALLOW_REGISTRATION:-true}
+    SUPPLYSENSE_ALERT_MINUTES: ${SUPPLYSENSE_ALERT_MINUTES:-60}
+    SUPPLYSENSE_OSRM_URL: ${SUPPLYSENSE_OSRM_URL:-}
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?create .env first, see docs/INSTALL.md}
+      POSTGRES_INITDB_ARGS: -E UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C
+      APP_DB_PASSWORD: ${SUPPLYSENSE_DB_PASSWORD:?create .env first, see docs/INSTALL.md}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "supplysense", "-d", "supplysense"]
+      interval: 5s
+      retries: 20
+
+  api:
+    <<: *api
+    build: { context: ., dockerfile: docker/api.Dockerfile, target: api }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  web:
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    restart: unless-stopped
+    depends_on: { api: { condition: service_healthy } }
+    ports: ["${SUPPLYSENSE_BIND:-127.0.0.1}:${SUPPLYSENSE_PORT:-8080}:8080"]
+
+  # docker compose run --rm demo
+  demo:
+    <<: *api
+    profiles: [demo]
+    build: { context: ., dockerfile: docker/api.Dockerfile, target: demo }
+    depends_on: { api: { condition: service_healthy } }
+    environment:
+      <<: *env
+      SUPPLYSENSE_DEMO_PASSWORD: ${SUPPLYSENSE_DEMO_PASSWORD:-}
+
+  # docker compose --profile roads up -d       needs prepared map data, see docs/INSTALL.md
+  osrm:
+    profiles: [roads]
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    restart: unless-stopped
+    command: osrm-routed --algorithm mld --max-table-size 1000 /data/map.osrm
+    volumes: ["./data/external/osrm:/data:ro"]
+
+volumes:
+  db:

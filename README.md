@@ -1,17 +1,29 @@
 # SupplySense
 
-Demand forecasting, inventory and logistics for FMCG distributors. The application is built in phases:
-Author: [tejaswi939](https://github.com/tejaswi939). [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) says what works today, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how
-it is put together.
+Demand forecasting, inventory and logistics for FMCG distributors. Author: [tejaswi939](https://github.com/tejaswi939).
 
-## Run the application
+- [docs/INSTALL.md](docs/INSTALL.md): installation, updates, backups, road distances
+- [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md): what works, what was tested, known limitations
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it is put together
+
+## Use it
+
+With Docker running, in this folder:
+
+```powershell
+python docker/make_env.py                          # random passwords in .env
+docker compose up -d --build                       # then open http://localhost:8080
+docker compose run --rm demo                       # optional: a demo company with synthetic data
+```
+
+## Develop
 
 First time only (Python 3.13, Node 22, PostgreSQL as described below):
 
 ```powershell
 py -3.13 -m venv $HOME\.venvs\supplysense
 & $HOME\.venvs\supplysense\Scripts\Activate.ps1
-pip install -r requirements.txt -r backend/requirements.txt
+pip install -r requirements.txt -r backend/requirements-dev.txt
 npm --prefix frontend install
 python backend/scripts/dev_db.py start             # creates databases, and secrets in ~/.supplysense/backend.env
 cd backend; alembic upgrade head; cd ..
@@ -35,6 +47,10 @@ Tests: `cd backend; pytest` (needs the database), `npm --prefix frontend test`, 
 browser on the test database; needs Chrome or Edge), and `pytest` in this folder for the data pipeline.
 
 CSV and Excel imports: open "Import data" in the application. It lists the columns and offers a template for each kind.
+
+On a fresh Windows, LightGBM also needs the Microsoft Visual C++ Redistributable (x64). Without it: `vcomp140.dll` is missing.
+
+Settings are environment variables or lines in `~/.supplysense/backend.env`; `backend/app/core/config.py` lists them.
 
 ## PostgreSQL
 
