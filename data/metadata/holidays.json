@@ -4,7 +4,7 @@
   "source": "python `holidays` library",
   "license": "MIT (library)",
   "classification": "inferred",
-  "download_date": "2026-12-31T17:08:22+00:00",
+  "download_date": "2027-01-01T07:31:37+00:00",
   "intended_use": "Seasonal features",
   "known_limitations": [
     "Lunar festival dates can shift by a day; verify against state gazettes.",
@@ -12,8 +12,8 @@
   ],
   "files": {
     "india_festivals.csv": {
-      "sha256": "52d172787e41505e0200a5be5cfae83c3e06c79d21f61501af0313bdec9fe9e7",
-      "bytes": 3708
+      "sha256": "250b77bce3c37ca6f109eedcf307e1c5a4f29c2cc1b2ed942ae1d2a25d84d637",
+      "bytes": 1254
     }
   }
 }

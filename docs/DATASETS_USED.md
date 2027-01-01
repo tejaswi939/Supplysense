@@ -41,8 +41,12 @@ Two files in the project folder are not used by any code:
 
 ## The synthetic demo company
 
-- 3 warehouses (Hyderabad, Bengaluru, Pune), 40 retailers, 120 products, 10 suppliers, 9 vehicles, 12 drivers.
+- 3 warehouses (Hyderabad Hub, Secunderabad Depot, Warangal Warehouse), 40 retailers, 120 products, 10 suppliers, 9 vehicles, 12 drivers.
 - One year, 1 January to 31 December 2026. Random seed 42, so it can be generated again.
+- Product, shop, supplier and driver names look realistic but are made up from generic words (`supplysense/demo_names.py`). No brand
+  or real business is meant. The notice at the top of the application says that the data is synthetic.
+- Until 2027-01-01 the names began with `SYNTHETIC` and two warehouses were in Bengaluru and Pune. In the existing company the names
+  were replaced and those warehouses and shops moved to Telangana with their distances kept. Orders, stock and quantities were not changed.
 - Names, prices, GST rates, costs, lead times and demand are assumptions, set in `config/synthetic.yaml`.
 - On 2027-01-01, 12 purchase orders, 5 stock transfers, 34 sales orders and 9 delivery routes were added for demonstration.
   They are synthetic too. The sales orders have a reference starting with `DEMO-`.

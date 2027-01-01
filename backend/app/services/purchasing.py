@@ -79,6 +79,16 @@ def place(db: Session, user: User, order_id: int) -> PurchaseOrder:
     return order
 
 
+def confirm(db: Session, user: User, order_id: int, promised: date) -> PurchaseOrder:
+    """The supplier says when the goods, or the rest of them, will come. The caller checks whose order it is."""
+    order = get(db, user, order_id, "placed", "partially_received")
+    if promised < today(user.company):
+        raise ApiError(422, "past_date", "The delivery date is in the past.", fields={"promised_date": "In the past"})
+    order.promised_date, order.confirmed_at = promised, func.now()
+    db.flush()
+    return order
+
+
 def receive(db: Session, user: User, order_id: int, lines: list, key: str) -> PurchaseOrder:
     """Book one delivery. A line may appear more than once, for several batches. Damaged units are kept apart."""
     order = get(db, user, order_id)

@@ -4,7 +4,7 @@
   "source": "scripts/generate_synthetic_data.py",
   "license": "Project-owned",
   "classification": "synthetic",
-  "download_date": "2026-12-31T17:08:22+00:00",
+  "download_date": "2027-01-01T07:31:37+00:00",
   "seed": 42,
   "counts": {
     "companies": 1,
@@ -38,46 +38,46 @@
     "drivers": 12,
     "fuel_prices": 730,
     "holding_costs": 360,
-    "purchase_orders": 4811,
-    "purchase_order_lines": 6794,
-    "batches": 6984,
+    "purchase_orders": 4723,
+    "purchase_order_lines": 6828,
+    "batches": 7016,
     "sales_orders": 4184,
-    "sales_order_lines": 141105,
-    "delivery_orders": 3165,
-    "delivery_stops": 4839,
-    "stock_transfers": 160,
-    "stock_returns": 1653,
-    "damaged_goods": 1534,
-    "inventory_transactions": 150395
+    "sales_order_lines": 141264,
+    "delivery_orders": 3012,
+    "delivery_stops": 4649,
+    "stock_transfers": 126,
+    "stock_returns": 1665,
+    "damaged_goods": 1570,
+    "inventory_transactions": 150816
   },
   "files": {
     "batches.parquet": {
-      "bytes": 79407,
-      "sha256": "a83d8111ada2fe7255e3bd8a6faae266c462e30956b2be95f3da6d9f39c87360"
+      "bytes": 79859,
+      "sha256": "dde1b6ba1b57e14d97ebfe5b94fe5fe2dbaced721fd3c7d06e50e8c767d60a52"
     },
     "companies.parquet": {
-      "bytes": 632,
-      "sha256": "b63e5b4d564c64dd51d63d381ad17f8dffe686b7122e6ce99b4fc4a6b690a10e"
+      "bytes": 581,
+      "sha256": "134986899ee38ab438702baebb85dbd45e4d3270bf6048bf22eb4e89f6e5b024"
     },
     "config_used.yaml": {
-      "bytes": 2767,
-      "sha256": "82f7df4e58a41bb713b7534a3c00e3270bc4cb485bcc162f7ea44e27f0fe425c"
+      "bytes": 2774,
+      "sha256": "887657c938b5623e88597e67d5a53e535e4de810bade61d7dbf819e7200e968b"
     },
     "damaged_goods.parquet": {
-      "bytes": 13421,
-      "sha256": "7341ad84f55c9a1b34b96a30b78a03b4ef09ed8464dd820febe6089e1e3e1f5f"
+      "bytes": 13785,
+      "sha256": "ec00e7f6aa9c21f8efdc5843e29716fc80d77549a9f5af14d5ee0bc73b484c37"
     },
     "delivery_orders.parquet": {
-      "bytes": 74790,
-      "sha256": "4c32e431d0fcd0592e6ae9ee46d66e2bfe61b8dcf16fd5cec57509bfabd8bf3e"
+      "bytes": 72147,
+      "sha256": "2f878ec4f7a33783305bd16d1b77ebe887838abc5c9ead0f030c843729e28b1c"
     },
     "delivery_stops.parquet": {
-      "bytes": 86437,
-      "sha256": "62ee94c2adcf3ed66c49ba6314c444419154c85847f4f5dd680516d60e7f7b55"
+      "bytes": 84145,
+      "sha256": "bb80b0eb04b10cac778ba7877b358ebf75c238de5ffb7e3503961169da253077"
     },
     "drivers.parquet": {
-      "bytes": 1172,
-      "sha256": "b993e2501b12d9e374b3aa8447104b1cee73fa43a39464fcbcdbd90013a9edb3"
+      "bytes": 1156,
+      "sha256": "cfd91a84cfcc1fe66bdb0a84a2197536a04d6a4d6518b022ee38cbed4bd39804"
     },
     "fuel_prices.parquet": {
       "bytes": 4696,
@@ -88,48 +88,48 @@
       "sha256": "5efcbe4991545f420fc28165abd47d4c029bb4f158598448ece11f2b8f9c5468"
     },
     "inventory_transactions.parquet": {
-      "bytes": 867892,
-      "sha256": "03d8c133221d70985c0df75fd97ba893a2aaea67c8f41aec71ef213b778b6305"
+      "bytes": 867030,
+      "sha256": "f705678ba2945d31593328f0d3740713ff8a34c009b1939ac5029996219747e9"
     },
     "products.parquet": {
-      "bytes": 7497,
-      "sha256": "684de7b6baba40422d2f71277a5df1385b2c921c0083c291c936b97e23af7a8b"
+      "bytes": 7988,
+      "sha256": "53ede06ad18178b8a6872f88ed5f4e8dba1b2741ebf3c77f297ac8151524ed79"
     },
     "purchase_order_lines.parquet": {
-      "bytes": 72362,
-      "sha256": "419fce154030b647c18cb72aad675012fdbb56fd031f0842cbf50fc06ef54dc1"
+      "bytes": 72259,
+      "sha256": "f0dae91f80bfbc1de4e72214bc5ff33171562d4f490d0f13e935bd87f413bb95"
     },
     "purchase_orders.parquet": {
-      "bytes": 35996,
-      "sha256": "d0e95680a89e74d18897ccdeb32a47499df6b32496b533f9b5f8fee6fd950914"
+      "bytes": 35441,
+      "sha256": "78fa859c8756b32ad3f8986cf7f2b101ff619470edb6049fcfc691dce6ef3c16"
     },
     "retailers.parquet": {
-      "bytes": 3663,
-      "sha256": "95257de71d0af1b188dc33ce6e755a329f089a01ccf6addbf259a35f3934802e"
+      "bytes": 3968,
+      "sha256": "9f05614849a904dbd62d63dacd2ef59b80f07b5a2872dc5419400075cbb58024"
     },
     "sales_order_lines.parquet": {
-      "bytes": 615000,
-      "sha256": "d796af95a72dd43eb35383db0e035a132bac1d0d5c6f0103e6dae2ae0472a662"
+      "bytes": 614104,
+      "sha256": "afdfdef12c793de13343cc64e9bc9ecae42533a2218aea31875250e0d94af25e"
     },
     "sales_orders.parquet": {
-      "bytes": 20331,
-      "sha256": "140d2f3e37ae477945415d5a4a05f57aa5b3856058cf331e329174380289cc2e"
+      "bytes": 20266,
+      "sha256": "b8d3e0a11ea10ab248aac7d9268cd1cfc27cbaa66e2598f3c20e2d2a3993f6e3"
     },
     "stock_returns.parquet": {
-      "bytes": 15325,
-      "sha256": "d5ce3ae214fa041a83a54c7a6183e0a7d482786220f4af3e6ed317b27b1ce691"
+      "bytes": 15409,
+      "sha256": "a812f83bb79b22e4c2f18820b60e5a3cefec04657e96899e4f45c6a056c02a99"
     },
     "stock_transfers.parquet": {
-      "bytes": 3607,
-      "sha256": "012c6e06e8400ae1c47f9a256f16aeb807a864740f6850b2acd9c0a3e71ea9ce"
+      "bytes": 3297,
+      "sha256": "53ad65655adb22f34311f0b346bde8ac661a81361a1b434ed341aa7ed578fb56"
     },
     "supplier_contracts.parquet": {
       "bytes": 3471,
       "sha256": "f8858cf18b454268ba27ca408061d1b275a0bb3098b49fed8f866131a58bf138"
     },
     "suppliers.parquet": {
-      "bytes": 1314,
-      "sha256": "2bde8eb0d7cbd351c6c06a188d085742b76bd3997fa2122381abccfdc4ef11de"
+      "bytes": 1528,
+      "sha256": "1955f7edff7e7e8a3fcfb5379c71d7bdc1d4c3eb081b76f7bec9df4e4e3424cd"
     },
     "SYNTHETIC_DATA_NOTICE.txt": {
       "bytes": 162,
@@ -140,8 +140,8 @@
       "sha256": "f75bc8c4d71486e310bad0bf3d7616d5459546d8573d8338e1dd9f83f69e2ab9"
     },
     "warehouses.parquet": {
-      "bytes": 1561,
-      "sha256": "b531a4fa5d74b498feaaf750b265dc7da0042588872b1f36ea9b1323f7af9636"
+      "bytes": 1573,
+      "sha256": "ed134cdaf42fe75ed97b8632c41836fa4a387aaec3caf425c982de8754ffafb3"
     }
   }
 }

@@ -135,7 +135,7 @@ def policy_report(db: Db, order_below: Annotated[int, Query(ge=0, le=180)] = 7, 
 
 @router.get("/performance/stock")
 def stock(db: Db, show: Literal["all", "dead", "excess", "low"] = "all", warehouse_id: int | None = None, category_id: int | None = None,
-          product_id: int | None = None, user: User = require("inventory:read")) -> StockReport:
+          product_id: int | None = None, limit: Annotated[int, Query(ge=1, le=5000)] = 500, user: User = require("inventory:read")) -> StockReport:
     rows = performance.stock(db, user.company, *_filters(warehouse_id, category_id, product_id))
     money = "analytics:read" in permissions_of(user)
     ages = [Ageing(label=label, units=sum(r[f"age{n}"] or 0 for r in rows), value=sum((r[f"age{n}"] or 0) * r["purchase_cost"] for r in rows) if money else None)
@@ -146,7 +146,7 @@ def stock(db: Db, show: Literal["all", "dead", "excess", "low"] = "all", warehou
     missing = [] if user.company.order_cost else ["the cost of placing one order, under Settings"]
     if db.scalar(select(func.count()).select_from(Warehouse).where(Warehouse.company_id == user.company_id, Warehouse.is_active, Warehouse.holding_rate_annual.is_(None))):
         missing.append("the yearly holding cost of each warehouse")
-    return StockReport(rows=_hide(chosen[:500], user, "value", "excess_value"), total=len(chosen), ageing=ages, eoq_missing=missing, dead=sum(r["dead"] for r in rows),
+    return StockReport(rows=_hide(chosen[:limit], user, "value", "excess_value"), total=len(chosen), ageing=ages, eoq_missing=missing, dead=sum(r["dead"] for r in rows),
                        value=sum(r["value"] for r in rows) if money else None, excess_value=sum(r["excess_value"] for r in rows) if money else None)
 
 

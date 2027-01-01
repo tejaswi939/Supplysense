@@ -129,6 +129,7 @@ class UserOut(Output):
     email: str
     full_name: str
     role: RoleOut
+    supplier: RoleOut | None                 # id and name; only for the role Supplier
     is_active: bool
     last_login_at: datetime | None
 
@@ -143,12 +144,14 @@ class UserIn(Input):
     email: EmailStr
     password: NewPassword
     role_id: int
+    supplier_id: int | None = None
 
 
 class UserPatch(PartialInput):
     not_null: ClassVar = ("full_name", "role_id", "is_active")
     full_name: ShortText | None = None
     role_id: int | None = None
+    supplier_id: int | None = None
     is_active: bool | None = None
 
 

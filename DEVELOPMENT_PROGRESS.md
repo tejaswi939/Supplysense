@@ -16,6 +16,31 @@ Last updated: 2027-01-01
 
 The sections below describe each phase as it was when it ended. Phase 8 removed some of the limitations listed there.
 
+## Interface and demo data (after phase 8)
+
+Changed: forecast chart (15% free space at the top, legend, P50 line for one product), coloured labels, stock report (fixed column
+names, search, sorting, CSV export), suggested questions, "Create PO" from an answer, grouped menu, realistic demo names.
+
+- The stock report API has one new optional parameter, `limit` (default 500 as before, at most 5,000).
+- P50 and P10 to P90 exist for one product in one warehouse only. For several products the chart shows the average forecast.
+
+Tests on 2027-01-01: backend 250, frontend 72, data pipeline 48, and the end-to-end run in a real browser.
+
+## Supplier login (after phase 8)
+
+Works: the role Supplier. An owner adds a login in Settings and chooses its supplier. The supplier sees "My orders": the orders
+placed with them, with products and prices, and confirms or changes the delivery date. The purchase order shows that date beside
+the expected one. Every confirmation is in the audit log.
+
+Tests on 2027-01-01: backend 250, frontend 60, data pipeline 46, and the end-to-end run in a real browser.
+
+Limitations:
+
+- Nothing is sent to the supplier. They see new orders when they sign in.
+- The promised date is information only: recommendations and the lateness of a supplier use the expected date.
+- An order that is cancelled before the supplier confirmed it disappears from their list.
+- A supplier cannot decline an order, change quantities or write a message.
+
 ## Phase 8
 
 Added:

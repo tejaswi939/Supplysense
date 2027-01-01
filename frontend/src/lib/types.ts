@@ -18,6 +18,7 @@ export interface User {
   email: string;
   full_name: string;
   role: Role;
+  supplier: Named | null; // only for the role Supplier
   is_active: boolean;
   last_login_at: string | null;
 }
@@ -312,6 +313,8 @@ export interface PurchaseRow {
   status: "draft" | "placed" | "partially_received" | "received" | "cancelled";
   order_date: string;
   expected_date: string | null;
+  promised_date: string | null;
+  confirmed_at: string | null;
   received_date: string | null;
   is_late: boolean;
   supplier_id: number;
@@ -338,6 +341,24 @@ export interface PurchaseItem {
 }
 export interface Purchase extends PurchaseRow {
   items: PurchaseItem[];
+}
+export interface SupplierOrderRow {
+  id: number;
+  number: string;
+  status: "placed" | "partially_received" | "received" | "cancelled";
+  order_date: string;
+  expected_date: string | null;
+  promised_date: string | null;
+  confirmed_at: string | null;
+  received_date: string | null;
+  warehouse_name: string;
+  lines: number;
+  net: string;
+  gst: string;
+  total: string;
+}
+export interface SupplierOrder extends SupplierOrderRow {
+  items: { id: number; sku: string; product_name: string; unit: string; qty_ordered: string; qty_received: string; qty_damaged: string; unit_cost: string; gst_rate: string }[];
 }
 export interface TransferRow {
   id: number;

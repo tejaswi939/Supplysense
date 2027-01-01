@@ -4,12 +4,13 @@ from fastapi import APIRouter, Cookie, Request, Response
 
 from ..core.config import settings
 from ..core.errors import ApiError
+from ..core.permissions import SUPPLIER
 from ..core.security import create_access_token, hash_password, verify_password
 from ..models import User
 from ..services import accounts
 from ..services.audit import record
 from .deps import CurrentUser, Db, permissions_of
-from .schemas import LoginIn, MeOut, PasswordIn, RegisterIn, TokenOut, UserOut
+from .schemas import CompanyOut, LoginIn, MeOut, PasswordIn, RegisterIn, TokenOut, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 COOKIE, COOKIE_PATH = "supplysense_refresh", "/api/v1/auth"
@@ -58,7 +59,10 @@ def logout(response: Response, db: Db, token: RefreshCookie = None) -> None:
 
 @router.get("/me")
 def me(user: CurrentUser) -> MeOut:
-    return MeOut(**UserOut.model_validate(user).model_dump(), company=user.company, permissions=permissions_of(user))
+    company = CompanyOut.model_validate(user.company)
+    if user.role.name == SUPPLIER:              # an outsider: no internal figures
+        company = company.model_copy(update={"order_cost": None, "gstin": None, "phone": None, "address": None})
+    return MeOut(**UserOut.model_validate(user).model_dump(), company=company, permissions=permissions_of(user))
 
 
 @router.post("/password")

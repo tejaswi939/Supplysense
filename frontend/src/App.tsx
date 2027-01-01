@@ -2,7 +2,7 @@ import { lazy, type ReactNode, Suspense } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { Shell } from "./components/Shell";
 import { ErrorNote, Loading, PageHeader, ToastProvider } from "./components/ui";
-import { AuthProvider, useAuth } from "./lib/auth";
+import { AuthProvider, useAuth, useMe } from "./lib/auth";
 import { Alerts } from "./pages/Alerts";
 import { Assistant } from "./pages/Assistant";
 import { Categories, Products, Retailers, Supplier, Suppliers, Warehouses } from "./pages/Catalog";
@@ -16,6 +16,7 @@ import { Replenishment } from "./pages/Replenishment";
 import { Drivers, PlanRoutes, RoutePage, Routes as Routes_, Vehicles } from "./pages/Deliveries";
 import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
+import { SupplierOrderPage, SupplierOrders } from "./pages/SupplierOrders";
 import { TransferForm, TransferPage, Transfers } from "./pages/Transfers";
 
 const Analysis = lazy(() => import("./pages/Analysis")); // the chart library loads only when needed
@@ -37,6 +38,8 @@ function Gate({ children, open = false }: { children: ReactNode; open?: boolean 
   return children;
 }
 
+const Home = () => (useMe().can("supplier:portal") ? <Navigate to="/my-orders" replace /> : <Overview />);
+
 export function App() {
   return (
     <AuthProvider>
@@ -45,7 +48,9 @@ export function App() {
           <Route path="/sign-in" element={<Gate open><SignIn /></Gate>} />
           <Route path="/register" element={<Gate open><SignIn key="register" register /></Gate>} />
           <Route element={<Gate><Shell /></Gate>}>
-            <Route index element={<Overview />} />
+            <Route index element={<Home />} />
+            <Route path="my-orders" element={<SupplierOrders />} />
+            <Route path="my-orders/:id" element={<SupplierOrderPage />} />
             <Route path="products" element={<Products />} />
             <Route path="products/categories" element={<Categories />} />
             <Route path="warehouses" element={<Warehouses />} />

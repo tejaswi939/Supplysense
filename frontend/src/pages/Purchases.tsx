@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Cell, FormDialog, Picker, Search, Select, useOptions } from "../components/forms";
 import { Badge, ErrorNote, Facts, Field, Loading, PageHeader, Pager, statusName, Table, useSubmit, useToast } from "../components/ui";
 import { api } from "../lib/api";
@@ -11,6 +11,7 @@ import { useList } from "../lib/useList";
 
 const STATUSES: PurchaseRow["status"][] = ["draft", "placed", "partially_received", "received", "cancelled"];
 const Due = ({ order }: { order: PurchaseRow }) => <span className="whitespace-nowrap">{order.expected_date ? formatDate(order.expected_date) : "Not known"}{order.is_late && <strong className="ml-2 text-danger">Late</strong>}</span>;
+const Promise_ = ({ order: o }: { order: PurchaseRow }) => <>{o.promised_date ? formatDate(o.promised_date) : "Not confirmed"}{o.promised_date && o.expected_date && o.promised_date > o.expected_date && <strong className="ml-2 text-danger">Later than expected</strong>}</>;
 const left = (i: PurchaseItem) => Number(i.qty_ordered) - Number(i.qty_received) - Number(i.qty_damaged);
 
 export function Purchases() {
@@ -87,7 +88,7 @@ export function PurchasePage() {
         </div>
       </PageHeader>
       {failed && !asking && <div className="mb-4"><ErrorNote error={failed} onRetry={reload} /></div>}
-      <Facts items={[["Status", <Badge status={s} />], ["Date", formatDate(data.order_date)], ["Supplier", data.supplier_name], ["Warehouse", data.warehouse_name], ["Expected", <Due order={data} />], ["Received", data.received_date ? formatDate(data.received_date) : "Not complete"], ...(costs ? ([["Before GST", formatMoney(data.net)], ["Total with GST", <strong>{formatMoney(data.total)}</strong>]] as [string, React.ReactNode][]) : [])]} />
+      <Facts items={[["Status", <Badge status={s} />], ["Date", formatDate(data.order_date)], ["Supplier", data.supplier_name], ["Warehouse", data.warehouse_name], ["Expected", <Due order={data} />], ["Supplier promised", <Promise_ order={data} />], ["Received", data.received_date ? formatDate(data.received_date) : "Not complete"], ...(costs ? ([["Before GST", formatMoney(data.net)], ["Total with GST", <strong>{formatMoney(data.total)}</strong>]] as [string, React.ReactNode][]) : [])]} />
       {s === "draft" && <p className="mb-4 text-sm text-muted">SupplySense does not send the order. Send it to the supplier yourself, then mark it as ordered.</p>}
       <div className="card">
         <Table
@@ -166,23 +167,53 @@ const blank = (): Line => ({ key: ++lineKey, product: null, quantity: "", unit_c
 
 export function PurchaseForm() {
   const { id } = useParams();
+  const [params] = useSearchParams();
   const { data, error, reload } = useApi<Purchase>(id ? `/purchase-orders/${id}` : null);
+  const product = params.get("product");
+  if (!id && product) return <Prefilled key={params.toString()} product={product} warehouse={params.get("warehouse") ?? ""} />;
   if (error) return <ErrorNote error={error} onRetry={reload} />;
   if (id && !data) return <Loading />;
   if (data && data.status !== "draft") return <ErrorNote error={{ message: "Only a draft can be edited." }} />;
   return <Editor order={data} />;
 }
 
-function Editor({ order }: { order?: Purchase }) {
+interface Start {
+  supplier: Named | null;
+  warehouse_id: string;
+  line: Line;
+  note: string;
+}
+/** A new order for the product and warehouse that a link names. Only what is certain is filled in; the person checks and saves it. */
+function Prefilled({ product: name, warehouse }: { product: string; warehouse: string }) {
+  const products = useApi<{ items: Product[] }>(`/products?${new URLSearchParams({ q: name.slice(0, 100), is_active: "true", size: "200" })}`);
+  const places = useApi<{ items: Named[] }>("/warehouses?size=200&is_active=true");
+  const only = <T extends { name: string }>(items: T[] | undefined, wanted: string) => {
+    const same = items?.filter((i) => i.name === wanted) ?? [];
+    return same.length === 1 ? same[0]! : null;
+  };
+  const product = only(products.data?.items, name);
+  const offers = useApi<{ items: (Offer & { supplier_id: number; supplier_name: string })[] }>(product ? `/supplier-products?product_id=${product.id}&is_active=true&size=200` : null);
+  const error = products.error ?? places.error ?? offers.error;
+  if (error) return <ErrorNote error={error} onRetry={() => { products.reload(); places.reload(); offers.reload(); }} />;
+  if (!products.data || !places.data || (product && !offers.data)) return <Loading />;
+  const sole = offers.data?.items.length === 1 ? offers.data.items[0]! : null;
+  const note = !product ? `"${name}" could not be found as one product. Choose it below.`
+    : !sole ? (offers.data!.items.length ? "Several suppliers sell this product. Choose one, and enter the quantity." : "No supplier has a price for this product yet. Choose one, and enter the quantity and the cost.")
+    : "Filled in for the product you chose. The quantity is the supplier's minimum order: raise it if you need more. Nothing is saved until you create the draft.";
+  return <Editor start={{ supplier: sole && { id: sole.supplier_id, name: sole.supplier_name }, warehouse_id: String(only(places.data.items, warehouse)?.id ?? ""), note,
+    line: { ...blank(), product, quantity: sole ? String(Number(sole.min_order_qty)) : "" } }} />;
+}
+
+function Editor({ order, start }: { order?: Purchase; start?: Start }) {
   const me = useMe();
   const go = useNavigate();
   const toast = useToast();
   const { busy, error, fields, run } = useSubmit();
   const warehouses = useOptions("/warehouses?size=200&is_active=true");
-  const [supplier, setSupplier] = useState<Named | null>(order ? { id: order.supplier_id, name: order.supplier_name } : null);
+  const [supplier, setSupplier] = useState<Named | null>(order ? { id: order.supplier_id, name: order.supplier_name } : start?.supplier ?? null);
   const offers = useApi<{ items: Offer[] }>(supplier ? `/supplier-products?supplier_id=${supplier.id}&is_active=true&size=200` : null);
-  const [head, setHead] = useState({ warehouse_id: order ? String(order.warehouse_id) : "", expected_date: order?.expected_date ?? "" });
-  const [lines, setLines] = useState<Line[]>(() => order?.items.map((i) => ({ key: ++lineKey, product: { id: i.product_id, name: i.product_name, sku: i.sku }, quantity: String(Number(i.qty_ordered)), unit_cost: i.unit_cost === null ? "" : String(Number(i.unit_cost)) })) ?? [blank()]);
+  const [head, setHead] = useState({ warehouse_id: order ? String(order.warehouse_id) : start?.warehouse_id ?? "", expected_date: order?.expected_date ?? "" });
+  const [lines, setLines] = useState<Line[]>(() => order?.items.map((i) => ({ key: ++lineKey, product: { id: i.product_id, name: i.product_name, sku: i.sku }, quantity: String(Number(i.qty_ordered)), unit_cost: i.unit_cost === null ? "" : String(Number(i.unit_cost)) })) ?? [start?.line ?? blank()]);
   const change = (key: number, part: Partial<Line>) => setLines((all) => all.map((l) => (l.key === key ? { ...l, ...part } : l)));
   const used = lines.filter((l) => l.product);
   const offer = (l: Line) => (offers.loading ? undefined : offers.data?.items.find((o) => o.product_id === l.product?.id));
@@ -201,6 +232,7 @@ function Editor({ order }: { order?: Purchase }) {
   return (
     <form onSubmit={submit}>
       <PageHeader title={order ? `Edit purchase order ${order.number}` : "New purchase order"} />
+      {start && <p className="mb-4 rounded-md bg-brand-soft px-4 py-3 text-sm text-brand-dark">{start.note}</p>}
       {error && <div className="mb-4"><ErrorNote error={error} /></div>}
       <div className="card mb-6 grid gap-4 p-5 md:grid-cols-3">
         <Picker<Named> label="Supplier" path="/suppliers?is_active=true" value={supplier} error={fields.supplier_id} describe={(r) => r.name} onPick={setSupplier} />

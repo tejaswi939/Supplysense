@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Search, Select, useOptions } from "../components/forms";
-import { ErrorNote, Loading, PageHeader, Pager, Table, useSubmit } from "../components/ui";
+import { ErrorNote, Loading, PageHeader, Pager, Pill, Table, type Tone, useSubmit } from "../components/ui";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { addDays, formatCount, formatDate, formatTime, todayIn } from "../lib/format";
 import type { ForecastRow, ForecastRun, ForecastSeries, ForecastSummary, Grain } from "../lib/types";
+import { axis } from "../lib/axis";
 import { useApi } from "../lib/useApi";
 import { useList } from "../lib/useList";
 
@@ -21,7 +22,7 @@ const METHODS: Record<string, string> = {
   recent_range: "Recent range",
   weekday_range: "Recent range by weekday",
 };
-const PATTERNS: Record<string, string> = { smooth: "Steady sales", intermittent: "Sold now and then", erratic: "Quantities vary a lot", lumpy: "Rare and uneven" };
+const PATTERNS: Record<string, [string, Tone]> = { smooth: ["Steady sales", "green"], intermittent: ["Sold now and then", "gray"], erratic: ["Quantities vary a lot", "amber"], lumpy: ["Rare and uneven", "amber"] };
 const HISTORY = "#008a70";
 const AHEAD = "#c2620a";
 const units = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: v < 10 ? 1 : 0 });
@@ -166,12 +167,12 @@ function Result({ run }: { run: ForecastRun }) {
                     </button>
                   ),
                 },
-                { head: "SKU", cell: (r) => r.sku },
-                { head: "Warehouse", cell: (r) => r.warehouse_name },
+                { head: "SKU", className: "whitespace-nowrap", cell: (r) => r.sku },
+                { head: "Warehouse", className: "min-w-44", cell: (r) => r.warehouse_name },
                 { head: `Ordered, ${before}`, number: true, cell: (r) => units(r.before) },
                 { head: `Expected, ${next}`, number: true, cell: (r) => units(r.expected) },
-                { head: "Trend, 12 weeks", cell: (r) => trendText(r) },
-                { head: "Sales pattern", cell: (r) => (r.pattern ? PATTERNS[r.pattern] : "Too few sales") },
+                { head: "Trend, 12 weeks", cell: (r) => <Trend {...r} /> },
+                { head: "Sales pattern", cell: (r) => <Pattern pattern={r.pattern} /> },
               ]}
             />
             <Pager page={list.data.page} size={list.data.size} total={list.data.total} onPage={(p) => list.set("page", String(p))} />
@@ -224,38 +225,48 @@ function Result({ run }: { run: ForecastRun }) {
   );
 }
 
-function trendText({ trend, trend_per_week: rate }: ForecastRow) {
-  if (!trend) return <span className="text-muted">Not known</span>;
-  if (trend === "steady") return "No clear trend";
-  return `${trend === "rising" ? "Rising" : "Falling"}, ${Math.abs((rate ?? 0) * 100).toFixed(1)}% a week`;
+function Trend({ trend, trend_per_week: rate }: ForecastRow) {
+  if (!trend) return <Pill tone="gray">Not known</Pill>;
+  if (trend === "steady") return <Pill tone="gray">No clear trend</Pill>;
+  const up = trend === "rising";
+  return <Pill tone={up ? "green" : "red"}>{`${up ? "Rising" : "Falling"}, ${Math.abs((rate ?? 0) * 100).toFixed(1)}% a week`}</Pill>;
+}
+function Pattern({ pattern }: { pattern: string | null }) {
+  const [text, tone] = (pattern && PATTERNS[pattern]) || (["Too few sales", "gray"] as const);
+  return <Pill tone={tone}>{text}</Pill>;
 }
 
 interface Point {
   start: string;
   ordered?: number;
   mean?: number;
+  p50?: number;
   band?: [number, number];
 }
 function Chart({ data }: { data: ForecastSeries }) {
+  // Percentiles exist for one product in one warehouse only: those of several products cannot be added up.
   const banded = data.forecast.some((f) => f.p90 !== null);
+  const median = data.forecast.some((f) => f.p50 !== null);
   const points: Point[] = [
     ...data.history.map((h) => ({ start: h.start, ordered: h.ordered })),
-    ...data.forecast.map((f) => ({ start: f.start, mean: f.mean, band: f.p10 !== null && f.p90 !== null ? ([f.p10, f.p90] as [number, number]) : undefined })),
+    ...data.forecast.map((f) => ({ start: f.start, mean: f.mean, p50: f.p50 ?? undefined, band: f.p10 !== null && f.p90 !== null ? ([f.p10, f.p90] as [number, number]) : undefined })),
   ];
   const text = { fill: "#5b6865", fontSize: 12 };
+  const { top, ticks } = axis(Math.max(0, ...data.history.map((h) => h.ordered), ...data.forecast.flatMap((f) => [f.mean, f.p50 ?? 0, f.p90 ?? 0])));
   const line = { strokeWidth: 2, dot: false, activeDot: { r: 5 }, isAnimationActive: false };
   return (
     <>
       <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
-        <li className="flex items-center gap-2"><span className="w-5 border-t-2" style={{ borderColor: HISTORY }} />Ordered</li>
-        <li className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed" style={{ borderColor: AHEAD }} />Expected on average</li>
-        {banded && <li className="flex items-center gap-2"><span className="h-3 w-5" style={{ background: AHEAD, opacity: 0.2 }} />P10 to P90: 8 of 10 cases should fall here</li>}
+        <li className="flex items-center gap-2"><span className="w-5 border-t-2" style={{ borderColor: HISTORY }} />Actual demand</li>
+        <li className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed" style={{ borderColor: AHEAD }} />{median ? "P50 forecast" : "Average forecast"}</li>
+        {banded && <li className="flex items-center gap-2"><span className="h-3 w-5" style={{ background: AHEAD, opacity: 0.2 }} />P10–P90 range: 8 of 10 cases should fall here</li>}
+        {!banded && <li>Choose one product in the table to see its P50 forecast and P10–P90 range.</li>}
       </ul>
       <ResponsiveContainer width="100%" height={300}>
         <ComposedChart data={points} margin={{ left: 8, right: 16 }}>
           <CartesianGrid stroke="#dde3e1" vertical={false} />
           <XAxis dataKey="start" tickFormatter={formatDate} tick={text} tickLine={false} axisLine={{ stroke: "#dde3e1" }} minTickGap={40} />
-          <YAxis tick={text} tickLine={false} axisLine={false} tickFormatter={units} width={56} />
+          <YAxis domain={[0, top]} ticks={ticks} tick={text} tickLine={false} axisLine={false} tickFormatter={units} width={56} />
           <Tooltip
             isAnimationActive={false}
             cursor={{ stroke: "#5b6865" }}
@@ -263,9 +274,11 @@ function Chart({ data }: { data: ForecastSeries }) {
             formatter={(v, name) => [Array.isArray(v) ? v.map((x) => units(Number(x))).join(" to ") : units(Number(v)), name]}
             itemStyle={{ color: "#17211f" }}
           />
-          {banded && <Area name="P10 to P90" dataKey="band" stroke="none" fill={AHEAD} fillOpacity={0.2} activeDot={false} isAnimationActive={false} />}
-          <Line name="Ordered" dataKey="ordered" stroke={HISTORY} {...line} />
-          <Line name="Expected" dataKey="mean" stroke={AHEAD} strokeDasharray="5 4" {...line} />
+          {banded && <Area name="P10–P90 range" dataKey="band" stroke="none" fill={AHEAD} fillOpacity={0.2} activeDot={false} isAnimationActive={false} />}
+          <Line name="Actual demand" dataKey="ordered" stroke={HISTORY} {...line} />
+          {median && <Line name="P50 forecast" dataKey="p50" stroke={AHEAD} strokeDasharray="5 4" {...line} />}
+          {/* With a P50 line, the average is only told in the tooltip */}
+          <Line name="Average forecast" dataKey="mean" stroke={median ? "none" : AHEAD} strokeDasharray="5 4" {...line} activeDot={median ? false : line.activeDot} />
         </ComposedChart>
       </ResponsiveContainer>
     </>

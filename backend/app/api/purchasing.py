@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -59,6 +59,8 @@ class PurchaseRow(BaseModel):
     status: Status
     order_date: date
     expected_date: date | None
+    promised_date: date | None               # what the supplier confirmed
+    confirmed_at: datetime | None
     received_date: date | None
     is_late: bool
     supplier_id: int
@@ -95,7 +97,7 @@ def _rows(user: User):
                 func.coalesce(func.sum(func.round(net * I.gst_rate, 2)), 0).label("gst"))
          .where(I.order_id == PO.id).correlate(PO).lateral())
     late = PO.status.in_(("placed", "partially_received")) & (func.coalesce(PO.expected_date, date.max) < purchasing.today(user.company))
-    return (select(PO.id, PO.number, PO.status, PO.order_date, PO.expected_date, PO.received_date, late.label("is_late"),
+    return (select(PO.id, PO.number, PO.status, PO.order_date, PO.expected_date, PO.promised_date, PO.confirmed_at, PO.received_date, late.label("is_late"),
                    PO.supplier_id, Supplier.name.label("supplier_name"), PO.warehouse_id, Warehouse.name.label("warehouse_name"),
                    t.c.lines, t.c.net, t.c.gst, (t.c.net + t.c.gst).label("total"))
             .join(Supplier, Supplier.id == PO.supplier_id).join(Warehouse, Warehouse.id == PO.warehouse_id).join(t, true())

@@ -76,27 +76,52 @@ export function useSubmit() {
 export interface ColumnDef<T> {
   head: string;
   number?: boolean; // right-aligned, digits lined up
+  className?: string; // for every cell of the column
+  sortable?: boolean;
   cell: (row: T) => ReactNode;
 }
-export function Table<T extends { id: number | string }>({ rows, columns, empty }: { rows: T[]; columns: ColumnDef<T>[]; empty: string }) {
+export interface SortState {
+  head: string;
+  down: boolean;
+}
+interface TableProps<T> {
+  rows: T[];
+  columns: ColumnDef<T>[];
+  empty: string;
+  /** Names the table and gives it its own scroll area, in which the column names stay visible. */
+  scrollLabel?: string;
+  sort?: SortState | null;
+  onSort?: (head: string) => void;
+}
+export function Table<T extends { id: number | string }>({ rows, columns, empty, scrollLabel, sort, onSort }: TableProps<T>) {
   if (!rows.length) return <p className="p-6 text-sm text-muted">{empty}</p>;
+  const scroll = scrollLabel ? { role: "region", "aria-label": scrollLabel, tabIndex: 0, className: "relative max-h-[70vh] overflow-auto" } : { className: "relative overflow-x-auto" };
+  const side = scrollLabel ? "px-2 first:pl-4 last:pr-4" : "px-4";
   return (
-    <div className="overflow-x-auto">
+    <div {...scroll}>
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-line text-muted">
+        <thead className={`text-muted ${scrollLabel ? "sticky top-0 z-10 bg-white shadow-[inset_0_-1px_0_var(--color-line)]" : "border-b border-line"}`}>
           <tr>
-            {columns.map((c) => (
-              <th key={c.head} scope="col" className={`px-4 py-2.5 font-medium whitespace-nowrap ${c.number ? "text-right" : ""}`}>
-                {c.head}
-              </th>
-            ))}
+            {columns.map((c) => {
+              const active = sort?.head === c.head;
+              return (
+                <th key={c.head} scope="col" aria-sort={active ? (sort.down ? "descending" : "ascending") : undefined} className={`${side} py-2.5 font-medium whitespace-nowrap ${c.number ? "text-right" : ""}`}>
+                  {c.sortable && onSort ? (
+                    <button type="button" className={`inline-flex items-center gap-1 hover:text-ink ${c.number ? "flex-row-reverse" : ""} ${active ? "text-ink" : ""}`} onClick={() => onSort(c.head)}>
+                      {c.head}
+                      <span aria-hidden className={`w-2.5 text-[0.65rem] ${active ? "" : "opacity-40"}`}>{active ? (sort.down ? "▼" : "▲") : "↕"}</span>
+                    </button>
+                  ) : c.head}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className="border-b border-line last:border-0">
               {columns.map((c) => (
-                <td key={c.head} className={`px-4 py-2.5 align-top ${c.number ? "text-right whitespace-nowrap tabular-nums" : ""}`}>
+                <td key={c.head} className={`${side} py-2.5 align-top ${c.number ? "text-right whitespace-nowrap tabular-nums" : ""} ${c.className ?? ""}`}>
                   {c.cell(r)}
                 </td>
               ))}
@@ -155,6 +180,12 @@ const STATUS: Record<string, string> = {
 };
 export const statusName = (s: string) => (s[0]!.toUpperCase() + s.slice(1)).replace("_", " ");
 export const Badge = ({ status }: { status: string }) => <span className={`rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS[status] ?? "bg-canvas"}`}>{statusName(status)}</span>;
+
+const TONES = { gray: "bg-canvas text-muted", green: "bg-emerald-50 text-emerald-800", red: "bg-danger-soft text-danger", amber: "bg-amber-50 text-amber-950" };
+export type Tone = keyof typeof TONES;
+export const Pill = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}>{children}</span>;
+/** A missing value: a quiet dash to look at, words for a screen reader. */
+export const Dash = ({ label = "Not known" }: { label?: string }) => <><span aria-hidden className="text-muted">—</span><span className="sr-only">{label}</span></>;
 
 /** The facts at the top of a document. */
 export function Facts({ items }: { items: [string, ReactNode][] }) {

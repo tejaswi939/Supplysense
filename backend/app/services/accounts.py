@@ -27,8 +27,9 @@ def create_company(db: Session, name: str, owner_name: str, email: str, password
     return create_user(db, company.id, roles[OWNER].id, owner_name, email, password)
 
 
-def create_user(db: Session, company_id: int, role_id: int, name: str, email: str, password: str) -> User:
-    user = User(company_id=company_id, role_id=role_id, full_name=name, email=email.lower(),
+def create_user(db: Session, company_id: int, role_id: int, name: str, email: str, password: str,
+                supplier_id: int | None = None) -> User:
+    user = User(company_id=company_id, role_id=role_id, supplier_id=supplier_id, full_name=name, email=email.lower(),
                 password_hash=hash_password(password))
     db.add(user)
     db.flush()

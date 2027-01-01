@@ -39,7 +39,7 @@ def test_every_other_endpoint_needs_sign_in(client):
     assert checked >= 9
 
 
-@pytest.mark.parametrize("role", [r for r in ROLES if r != "Owner"])
+@pytest.mark.parametrize("role", [r for r in ROLES if r not in ("Owner", "Supplier")])
 def test_roles_limit_access(client, register, role):
     owner = register()
     _, h = add(client, owner, role, "u@acme.example")

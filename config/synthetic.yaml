@@ -9,9 +9,9 @@ geography:
   retailer_radius_km: 25
   # state is the code used by the holidays library
   cities:
-    - {name: Hyderabad, state: TS, lat: 17.3850, lon: 78.4867}
-    - {name: Bengaluru, state: KA, lat: 12.9716, lon: 77.5946}
-    - {name: Pune,      state: MH, lat: 18.5204, lon: 73.8567}
+    - {name: Hyderabad,    state: TS, lat: 17.3850, lon: 78.4867}
+    - {name: Secunderabad, state: TS, lat: 17.4399, lon: 78.4983}
+    - {name: Warangal,     state: TS, lat: 17.9689, lon: 79.5941}
 # GST rates are illustrative assumptions per category. Verify each HSN code before real use.
 categories:
   Staples:       {gst: 0.05, cost: [40, 400],  margin: [0.05, 0.12], kg: [1, 10],   shelf_days: [180, 365]}

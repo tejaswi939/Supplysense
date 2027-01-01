@@ -13,6 +13,9 @@
   --color-danger-soft: #fcebea;
 }
 
+/* A laptop screen on which the whole menu should still fit */
+@custom-variant short (@media (min-width: 48rem) and (max-height: 50rem));
+
 body { @apply bg-canvas text-ink antialiased; }
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 

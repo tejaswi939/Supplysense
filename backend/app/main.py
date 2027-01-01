@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import alerts, assistant, auth, catalog, company, events, forecasts, health, imports, inventory, performance, profit, purchasing, replenishment, routes, sales, transfers
+from .api import alerts, assistant, auth, catalog, company, events, forecasts, health, imports, inventory, performance, profit, purchasing, replenishment, routes, sales, supplier_portal, transfers
 from .core import errors, logging
 from .core.config import settings
 from .core.db import SessionLocal
@@ -28,7 +28,7 @@ def create_app() -> FastAPI:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                            allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
     for module in (health, auth, company, catalog, inventory, sales, imports, forecasts, events, purchasing,
-                   transfers, replenishment, routes, profit, performance, alerts, assistant):
+                   transfers, replenishment, routes, profit, performance, alerts, assistant, supplier_portal):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

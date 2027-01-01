@@ -46,11 +46,12 @@ class Role(Tenant, Base):
 class User(Tenant, Updated, Base):
     __tablename__ = "users"
     __table_args__ = tenant_args(Index("uq_users_email_lower", func.lower(text("email")), unique=True),
-                                 refs={"role_id": "roles"})
+                                 refs={"role_id": "roles", "supplier_id": "suppliers"})
     email: Mapped[str] = mapped_column(String(254))
     full_name: Mapped[Name]
     password_hash: Mapped[str] = mapped_column(String(200))
     role_id: Mapped[int]
+    supplier_id: Mapped[int | None]                                    # only for the role Supplier
     is_active: Mapped[bool] = mapped_column(server_default=text("true"))
     token_version: Mapped[int] = mapped_column(server_default="0")      # raising it ends every session
     failed_logins: Mapped[int] = mapped_column(server_default="0")
@@ -60,6 +61,8 @@ class User(Tenant, Updated, Base):
                                             primaryjoin="User.company_id == Company.id", foreign_keys="User.company_id")
     role: Mapped[Role] = relationship(lazy="joined", innerjoin=True, viewonly=True,
                                       primaryjoin="User.role_id == Role.id", foreign_keys="User.role_id")
+    supplier: Mapped["Supplier | None"] = relationship("Supplier", lazy="joined", viewonly=True,
+                                                       primaryjoin="User.supplier_id == Supplier.id", foreign_keys="User.supplier_id")
 
 
 class RefreshToken(Row, Base):

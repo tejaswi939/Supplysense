@@ -497,6 +497,51 @@ try {
     if (await js("document.documentElement.scrollWidth>innerWidth")) { failures++; console.log("FAIL page is wider than the phone:", path); }
     await shot(`phone${path.replaceAll("/", "-").replace(/\d+/, "one")}`);
   }
+
+  console.log("-- a supplier signs in");
+  await size(1360, 850);
+  await cdp("Page.navigate", { url: "http://localhost:5200/purchase-orders/new" });
+  await pick("Supplier", "Tea Estate");
+  await fill("Deliver to", "Hyderabad Hub");
+  await pick("Product", "Assam Tea");
+  await fill("Quantity", "30");
+  await fill("Unit cost", "70");
+  await click("Create draft");
+  await click("Mark as ordered");
+  await sees("Not confirmed");
+  const order = await js("location.pathname.split('/').pop()");
+  await cdp("Page.navigate", { url: "http://localhost:5200/settings/users" });
+  await click("Add user");
+  const seller = `seller-${Date.now()}@test.example`;
+  await fill("Name", "Sam Seller");
+  await fill("Email", seller);
+  await fill("First password", "another long password");
+  await fill("Role", "Supplier");
+  await pick("Supplier", "Tea Estate");
+  await click("Add user");
+  await sees("Supplier: Tea Estate");
+  await click("Sign out");
+  await fill("Email", seller);
+  await fill("Password", "another long password");
+  await click("Sign in");
+  await click("My orders"); // signing in returns to the page where the last person signed out
+  await sees("Please confirm");
+  await wait("the menu has only two pages", "document.querySelectorAll('nav[aria-label=Main] a').length===2");
+  await cdp("Page.navigate", { url: `http://localhost:5200/my-orders/${order}` });
+  await click("Confirm delivery date");
+  await fill("Goods will arrive on", day(12));
+  await click("Confirm date");
+  await sees("Delivery date confirmed");
+  await sees("Change delivery date");
+  await shot("supplier-order");
+  await cdp("Page.navigate", { url: "http://localhost:5200/purchase-orders" });
+  await sees("Your role does not allow this.");
+  await size(390, 800);
+  for (const path of ["/my-orders", `/my-orders/${order}`]) {
+    await cdp("Page.navigate", { url: `http://localhost:5200${path}` });
+    await sees("You promised");
+    if (await js("document.documentElement.scrollWidth>innerWidth")) { failures++; console.log("FAIL page is wider than the phone:", path); }
+  }
   if (problems.length) { failures++; console.log("FAIL browser console:", problems); }
 } catch (e) {
   failures++;

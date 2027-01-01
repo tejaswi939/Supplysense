@@ -1,16 +1,17 @@
 import { type FormEvent, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
+import { Picker } from "../components/forms";
 import { type ColumnDef, ErrorNote, Field, Loading, PageHeader, Pager, Table, useSubmit, useToast } from "../components/ui";
 import { api, ApiError, setAccessToken } from "../lib/api";
 import { useAuth, useMe } from "../lib/auth";
 import { formatTime } from "../lib/format";
-import type { AuditEntry, Page, Role, Token, User } from "../lib/types";
+import type { AuditEntry, Named, Page, Role, Token, User } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
 export function Settings() {
   const me = useMe();
   const tabs = [
-    { path: "business", label: "Business profile", show: true, page: <BusinessProfile /> },
+    { path: "business", label: "Business profile", show: me.can("catalog:read"), page: <BusinessProfile /> },
     { path: "users", label: "Users", show: me.can("users:manage"), page: <Users /> },
     { path: "password", label: "My password", show: true, page: <Password /> },
     { path: "audit", label: "Audit log", show: me.can("audit:read"), page: <AuditLog /> },
@@ -35,7 +36,7 @@ export function Settings() {
         {tabs.map((t) => (
           <Route key={t.path} path={t.path} element={t.page} />
         ))}
-        <Route path="*" element={<Navigate to="/settings/business" replace />} />
+        <Route path="*" element={<Navigate to={`/settings/${tabs[0]!.path}`} replace />} />
       </Routes>
     </>
   );
@@ -113,6 +114,8 @@ function Users() {
       cell: (u) =>
         u.id === me.id ? (
           u.role.name
+        ) : u.supplier ? (
+          `Supplier: ${u.supplier.name}`
         ) : (
           <select
             aria-label={`Role of ${u.full_name}`}
@@ -121,7 +124,7 @@ function Users() {
             disabled={pending !== null || !roles.data}
             onChange={(e) => change(u, { role_id: Number(e.target.value) }, "Role changed")}
           >
-            {(roles.data ?? [u.role]).map((r) => (
+            {(roles.data ?? [u.role]).filter((r) => r.name !== "Supplier").map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
               </option>
@@ -189,10 +192,12 @@ function AddUser({ roles, onClose }: { roles: Role[]; onClose: (added: boolean) 
   const { busy, error, fields, run } = useSubmit();
   const viewer = roles.find((r) => r.name === "Viewer") ?? roles[0];
   const [form, setForm] = useState({ full_name: "", email: "", password: "", role_id: viewer?.id ?? 0 });
+  const [supplier, setSupplier] = useState<Named | null>(null);
+  const outside = roles.find((r) => r.id === form.role_id)?.name === "Supplier";
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await api("POST", "/users", form);
+      await api("POST", "/users", { ...form, supplier_id: outside ? supplier?.id : null });
       toast("User added");
       onClose(true);
     });
@@ -224,8 +229,14 @@ function AddUser({ roles, onClose }: { roles: Role[]; onClose: (added: boolean) 
           ))}
         </select>
       </label>
+      {outside && (
+        <>
+          <Picker<Named> label="Supplier" path="/suppliers?is_active=true" value={supplier} error={fields.supplier_id} describe={(s) => s.name} onPick={setSupplier} />
+          <p className="text-sm text-muted">This login sees only the orders placed with this supplier.</p>
+        </>
+      )}
       <div className="flex gap-2">
-        <button type="submit" className="btn-primary" disabled={busy}>
+        <button type="submit" className="btn-primary" disabled={busy || (outside && !supplier)}>
           {busy ? "Adding" : "Add user"}
         </button>
         <button type="button" className="btn-plain" onClick={() => onClose(false)}>

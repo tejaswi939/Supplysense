@@ -2,10 +2,12 @@ from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 
 from ..core.errors import ApiError
+from ..core.permissions import SUPPLIER
 from ..models import (AuditLog, Category, Company, Driver, Product, Retailer, Role, SalesOrder, Supplier, User, Vehicle,
                       Warehouse)
 from ..services import accounts
 from ..services.audit import apply_changes, record
+from ..services.stock import owned
 from .deps import Db, Paging, require
 from .schemas import AuditOut, CompanyOut, CompanyPatch, PageOut, RoleOut, UserIn, UserOut, UserPatch
 
@@ -57,10 +59,22 @@ def _own_role(db: Db, user: User, role_id: int) -> Role:
     return role
 
 
+def _check_supplier(db: Db, user: User, role: Role, supplier_id: int | None) -> None:
+    """A supplier's login needs its supplier, and nobody else may have one."""
+    if role.name != SUPPLIER:
+        if supplier_id is not None:
+            raise ApiError(422, "supplier_not_allowed", "Only the role Supplier belongs to a supplier.", fields={"supplier_id": "Not for this role"})
+    elif supplier_id is None:
+        raise ApiError(422, "supplier_needed", "Choose which supplier this login is for.", fields={"supplier_id": "Needed"})
+    else:
+        owned(db, Supplier, user.company_id, supplier_id, "supplier_id", active=True)
+
+
 @router.post("/users", status_code=201)
 def add_user(body: UserIn, request: Request, db: Db, user: User = require("users:manage")) -> UserOut:
     role = _own_role(db, user, body.role_id)
-    new = accounts.create_user(db, user.company_id, role.id, body.full_name, body.email, body.password.get_secret_value())
+    _check_supplier(db, user, role, body.supplier_id)
+    new = accounts.create_user(db, user.company_id, role.id, body.full_name, body.email, body.password.get_secret_value(), body.supplier_id)
     record(db, request, user, "user.created", "user", new.id, {"role": [None, role.name]})
     db.flush()
     db.refresh(new)
@@ -74,9 +88,12 @@ def patch_user(user_id: int, body: UserPatch, request: Request, db: Db,
     if target is None:
         raise ApiError(404, "not_found", "This user does not exist.")
     values = body.model_dump(exclude_unset=True)
-    if "role_id" in values:
-        _own_role(db, user, values["role_id"])
-    access = {k for k in ("role_id", "is_active") if k in values and values[k] != getattr(target, k)}
+    if values.keys() & {"role_id", "supplier_id"}:
+        role = _own_role(db, user, values.get("role_id", target.role_id))
+        if role.name != SUPPLIER:
+            values.setdefault("supplier_id", None)          # the link ends with the role
+        _check_supplier(db, user, role, values.get("supplier_id", target.supplier_id))
+    access = {k for k in ("role_id", "supplier_id", "is_active") if k in values and values[k] != getattr(target, k)}
     if access:
         if target.id == user.id:
             raise ApiError(409, "own_access", "You cannot change your own role or disable yourself.")

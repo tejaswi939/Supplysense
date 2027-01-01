@@ -76,3 +76,14 @@ def test_impossible_settings_are_refused():
         generate(config(vehicles=1))
     with pytest.raises(ConfigError):
         generate(config(products=0))
+
+
+@pytest.mark.parametrize("counts", [{"products": 400, "retailers": 200, "suppliers": 40, "drivers": 45, "warehouses": 7, "vehicles": 7}, {"products": 120}])
+def test_names_look_real_and_are_unique(counts):
+    """The assistant finds records by name, so two records with one name would be a problem."""
+    tables, _, _ = generate(config(**counts) | {"period": config()["period"] | {"days": 2}})
+    for t in ("companies", "warehouses", "retailers", "products", "suppliers", "drivers"):
+        names = tables[t]["name"]
+        assert names.is_unique, t
+        assert not names.str.contains("SYNTHETIC").any(), t
+    assert list(tables["warehouses"]["name"][:2]) == ["Hyderabad Hub", "Secunderabad Depot"]

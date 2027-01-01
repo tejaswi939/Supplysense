@@ -1,4 +1,4 @@
-"""Seeded simulator of a distributor. All output is SYNTHETIC.
+"""Seeded simulator of a distributor. All output is SYNTHETIC: every row says so in data_origin, the names look realistic.
 
 Stock moves only through the inventory ledger, day by day:
 receipts -> expiry and damage -> returns -> retailer orders (first-expiry-first-out) -> dispatch -> reordering.
@@ -11,6 +11,7 @@ from collections import defaultdict, deque
 import numpy as np
 import pandas as pd
 
+from . import demo_names
 from .calendar_in import festival_calendar, uplift_matrix
 from .distance import METHOD, estimate_km
 from .schema import TABLES, columns
@@ -87,7 +88,7 @@ class _Company:
         cfg, rng, rows, P = self.cfg, self.rng, self.rows, self.p
         n = cfg["counts"]
         cities = cfg["geography"]["cities"]
-        rows["companies"].append((P, f"SYNTHETIC Demo Distributor {P}"))
+        rows["companies"].append((P, f"Demo Distributor {P}"))
         W, R, K = n["warehouses"], n["retailers"], n["products"]
         jitter = lambda c, km: (c["lat"] + rng.normal(0, km / 2 / 111),
                                 c["lon"] + rng.normal(0, km / 2 / 111 / np.cos(np.radians(c["lat"]))))
@@ -106,8 +107,8 @@ class _Company:
         self.rw = d.argmin(axis=1)
         for i in range(R):
             open_h = int(rng.integers(8, 11))
-            rows["retailers"].append((self.rid[i], P, self.wid[self.rw[i]], f"SYNTHETIC Shop {i + 1}",
-                                      str(rng.choice(["kirana", "supermarket", "pharmacy_general"], p=[.7, .2, .1])),
+            segment = str(rng.choice(["kirana", "supermarket", "pharmacy_general"], p=[.7, .2, .1]))
+            rows["retailers"].append((self.rid[i], P, self.wid[self.rw[i]], demo_names.shop(segment, i), segment,
                                       rcity[i]["name"], rcity[i]["state"], *self.rloc[i].round(6),
                                       f"{open_h:02d}:00", f"{open_h + int(rng.integers(6, 11)):02d}:00"))
 
@@ -120,6 +121,7 @@ class _Company:
         self.rate = np.array([cfg["demand"]["daily_units"][s] for s in speed]) * rng.lognormal(0, 0.35, K)
         self.cost, self.price, self.kg, self.m3 = (np.zeros(K) for _ in range(4))
         self.gst, self.shelf = np.zeros(K), [None] * K
+        named = defaultdict(int)
         for i in range(K):
             c = cfg["categories"][self.cats[self.pcat[i]]]
             self.cost[i] = round(rng.uniform(*c["cost"]), 2)
@@ -131,8 +133,10 @@ class _Company:
             self.m3[i] = dims.prod() / 1e6                              # volume always equals the dimensions
             self.gst[i] = c["gst"]
             self.shelf[i] = int(rng.integers(*c["shelf_days"])) if c["shelf_days"] else None
-            rows["products"].append((self.pid[i], P, f"SYNTHETIC {self.cats[self.pcat[i]]} {i + 1}",
-                                     self.cats[self.pcat[i]], self.gst[i], self.cost[i], self.price[i], self.kg[i],
+            category = self.cats[self.pcat[i]]
+            name = demo_names.product(category, named[category])
+            named[category] += 1
+            rows["products"].append((self.pid[i], P, name, category, self.gst[i], self.cost[i], self.price[i], self.kg[i],
                                      *dims, self.m3[i], self.shelf[i]))
 
         # suppliers: one active contract per product
@@ -140,7 +144,7 @@ class _Company:
         sid = [f"{P}-S{i + 1:04d}" for i in range(S)]
         for i in range(S):
             c = cities[int(rng.integers(len(cities)))]
-            rows["suppliers"].append((sid[i], P, f"SYNTHETIC Supplier {i + 1}", c["name"], c["state"]))
+            rows["suppliers"].append((sid[i], P, demo_names.supplier(i), c["name"], c["state"]))
         sup_lt = rng.uniform(*cfg["supply"]["lead_time_mean_days"], S)
         self.psup = np.array([i % S for i in range(K)])
         rng.shuffle(self.psup)
@@ -164,7 +168,7 @@ class _Company:
             self.veh[i % W].append(v)
         self.drv = defaultdict(list)
         for i in range(n["drivers"]):
-            r = (f"{P}-D{i + 1:04d}", self.wid[i % W], f"SYNTHETIC Driver {i + 1}", round(rng.uniform(350, 600), 0))
+            r = (f"{P}-D{i + 1:04d}", self.wid[i % W], demo_names.driver(i), round(rng.uniform(350, 600), 0))
             rows["drivers"].append(r)
             self.drv[i % W].append(r)
 
@@ -195,8 +199,8 @@ class _Company:
         fixed = cfg["warehouse"]["capacity_m3"]
         self.cap = np.full(W, float(fixed)) if fixed else np.ceil(np.maximum(target * 1.5, 10))
         for i in range(W):
-            rows["warehouses"].append((self.wid[i], P, f"SYNTHETIC Warehouse {i + 1}", wcity[i]["name"],
-                                       wcity[i]["state"], *self.wloc[i].round(6), self.cap[i]))
+            rows["warehouses"].append((self.wid[i], P, demo_names.warehouse(wcity[i]["name"], i, len(cities)),
+                                       wcity[i]["name"], wcity[i]["state"], *self.wloc[i].round(6), self.cap[i]))
             hr = round(rng.uniform(*cfg["warehouse"]["holding_rate_annual"]), 4)
             rows["holding_costs"] += [(f"{self.wid[i]}-H{k + 1:05d}", self.wid[i], self.pid[k], hr,
                                        round(self.cost[k] * hr / 365, 6)) for k in range(K)]

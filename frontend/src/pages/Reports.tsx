@@ -1,14 +1,16 @@
 import { Link, NavLink, Navigate, Route, Routes } from "react-router";
-import { useState } from "react";
-import { Select, useOptions } from "../components/forms";
-import { ErrorNote, Field, Loading, PageHeader, Table } from "../components/ui";
+import { useMemo, useState } from "react";
+import { Search, Select, useOptions } from "../components/forms";
+import { type ColumnDef, Dash, ErrorNote, Field, Loading, PageHeader, type SortState, Table } from "../components/ui";
 import { useMe } from "../lib/auth";
-import { formatCount, formatDate, formatMoney, formatQty } from "../lib/format";
+import { downloadCsv } from "../lib/csv";
+import { formatCount, formatDate, formatMoney, formatQty, todayIn } from "../lib/format";
 import type { PolicyReport, PolicyResult, StockReport, SupplierPerformance, WarehousePerformance } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
 const share = (v: number | null) => (v === null ? "Not known" : `${(v * 100).toFixed(1)}%`);
 const amount = (v: number | null, digits = 1) => (v === null ? "Not known" : v.toLocaleString("en-IN", { maximumFractionDigits: digits }));
+const round = (v: string | number | null) => (typeof v === "number" ? Math.round(v * 100) / 100 : v);
 
 export function Reports() {
   const me = useMe();
@@ -34,66 +36,94 @@ export function Reports() {
   );
 }
 
+type StockRow = StockReport["rows"][number];
+const fixed = (v: number | null, digits: number) => (v === null ? <Dash /> : v.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+const STOCK_COLUMNS: (ColumnDef<StockRow & { id: string }> & { value: (r: StockRow) => string | number | null; money?: boolean })[] = [
+  { head: "Product", className: "min-w-48", value: (r) => r.product_name, cell: (r) => <>{r.product_name}<div className="text-xs whitespace-nowrap text-muted">{r.sku}, {r.warehouse_name}</div></> },
+  { head: "In stock", number: true, value: (r) => r.on_hand, cell: (r) => <>{formatQty(r.on_hand)}{r.expired > 0 && <div className="text-xs text-danger">{formatQty(r.expired)} expired</div>}</> },
+  { head: "Value", number: true, money: true, value: (r) => r.value, cell: (r) => formatMoney(r.value) },
+  { head: "Sold per day", number: true, value: (r) => r.per_day, cell: (r) => fixed(r.per_day, 2) },
+  { head: "Lasts, days", number: true, value: (r) => r.days_left, cell: (r) => (r.days_left === null ? <span className="text-muted">{r.dead ? "Not selling" : "No sales"}</span> : fixed(r.days_left, 0)) },
+  { head: "Oldest, days", number: true, value: (r) => r.oldest, cell: (r) => fixed(r.oldest, 0) },
+  { head: "Last sale", number: true, value: (r) => r.last_sale, cell: (r) => (r.last_sale ? formatDate(r.last_sale) : <Dash label="None" />) },
+  { head: "Turns per year", number: true, value: (r) => r.turns, cell: (r) => fixed(r.turns, 1) },
+  { head: "Best order size", number: true, value: (r) => r.eoq, cell: (r) => fixed(r.eoq, 0) },
+];
+/** Missing values stay at the end in both directions. */
+const compare = (a: string | number | null, b: string | number | null, down: boolean) =>
+  a === b ? 0 : a === null ? 1 : b === null ? -1 : (typeof a === "string" ? a.localeCompare(String(b), "en", { numeric: true }) : a - Number(b)) * (down ? -1 : 1);
+
 function Stock() {
+  const { company } = useMe();
   const [f, setF] = useState({ show: "all", warehouse_id: "", category_id: "" });
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SortState | null>(null);
   const warehouses = useOptions("/warehouses?size=200");
   const categories = useOptions("/categories?size=200");
-  const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
+  // Searching, sorting and exporting happen here, so ask for everything and not only the first 500
+  const query = new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), limit: "5000" });
   const { data, error, loading, reload } = useApi<StockReport>(`/performance/stock?${query}`);
   const money = data?.value !== null;
   const units = data?.ageing.reduce((a, b) => a + b.units, 0) ?? 0;
+  const columns = STOCK_COLUMNS.filter((c) => money || !c.money).map((c) => ({ ...c, sortable: true }));
+  const rows = useMemo(() => {
+    const words = search.trim().toLowerCase();
+    const found = (data?.rows ?? []).filter((r) => !words || r.sku.toLowerCase().includes(words) || r.product_name.toLowerCase().includes(words));
+    const by = sort && STOCK_COLUMNS.find((c) => c.head === sort.head);
+    return (by ? found.sort((a, b) => compare(by.value(a), by.value(b), sort.down)) : found).map((r) => ({ ...r, id: `${r.warehouse_id}-${r.product_id}` }));
+  }, [data, search, sort]);
+  // First click: lowest first. Second: highest first. Third: the order of the report again.
+  const sortBy = (head: string) => setSort((old) => (old?.head !== head ? { head, down: false } : old.down ? null : { head, down: true }));
+  const save = () => downloadCsv(`stock-report${company.data_class === "synthetic" ? "-demo-data" : ""}-${todayIn(company.timezone)}.csv`,
+    ["SKU", "Product", "Warehouse", "Category", "Unit", ...columns.slice(1).map((c) => (c.money ? `${c.head}, ${company.currency}` : c.head)), "Expired"],
+    rows.map((r) => [r.sku, r.product_name, r.warehouse_name, r.category_name, r.unit, ...columns.slice(1).map((c) => round(c.value(r))), r.expired]));
   return (
     <>
-      <div className="mb-6 flex flex-wrap gap-3">
-        <Select hideLabel label="Show" options={[{ value: "all", label: "All stock" }, { value: "low", label: "Lasts under 14 days" }, { value: "excess", label: "More than 90 days of sales" }, { value: "dead", label: "Not selling" }]} value={f.show} onChange={(e) => setF({ ...f, show: e.target.value })} />
-        <Select hideLabel label="Warehouse" empty="All warehouses" options={warehouses} value={f.warehouse_id} onChange={(e) => setF({ ...f, warehouse_id: e.target.value })} />
-        <Select hideLabel label="Category" empty="All categories" options={categories} value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })} />
-      </div>
-      {error && <ErrorNote error={error} onRetry={reload} />}
-      {loading && !data && <Loading />}
+      {error && <div className="mb-6"><ErrorNote error={error} onRetry={reload} /></div>}
       {data && !error && (
-        <div aria-busy={loading} className={loading ? "opacity-60" : ""}>
-          <div className="mb-6 grid items-start gap-6 lg:grid-cols-2">
-            <dl className="card grid grid-cols-2 gap-4 p-5 text-sm">
-              {money && <div><dt className="text-muted">Stock value</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(data.value)}</dd></div>}
-              {money && <div><dt className="text-muted">Tied up in excess stock</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(data.excess_value)}</dd></div>}
-              <div><dt className="text-muted">Products not selling</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatCount(data.dead)}</dd></div>
-            </dl>
-            <section aria-label="Age of the stock" className="card p-5 text-sm">
-              <h2 className="mb-3 font-semibold">Age of the stock</h2>
-              {data.ageing.map((a) => (
-                <div key={a.label} className="flex justify-between gap-4 py-1">
-                  <span>{a.label}</span>
-                  <span className="tabular-nums">{formatQty(a.units)} units, {units ? `${((a.units / units) * 100).toFixed(1)}%` : "0%"}</span>
-                </div>
-              ))}
-            </section>
-          </div>
-          <div className="card">
-            <Table
-              rows={data.rows.map((r) => ({ ...r, id: `${r.warehouse_id}-${r.product_id}` }))}
-              empty="No stock matches."
-              columns={[
-                { head: "Product", cell: (r) => <>{r.product_name}<div className="text-xs text-muted">{r.sku}, {r.warehouse_name}</div></> },
-                { head: "In stock", number: true, cell: (r) => <>{formatQty(r.on_hand)}{r.expired > 0 && <div className="text-xs text-danger">{formatQty(r.expired)} expired</div>}</> },
-                ...(money ? [{ head: "Value", number: true, cell: (r: StockReport["rows"][number]) => formatMoney(r.value) }] : []),
-                { head: "Sold per day", number: true, cell: (r) => amount(r.per_day, 2) },
-                { head: "Lasts, days", number: true, cell: (r) => (r.days_left === null ? (r.dead ? "Not selling" : "No sales") : amount(r.days_left, 0)) },
-                { head: "Oldest, days", number: true, cell: (r) => amount(r.oldest, 0) },
-                { head: "Last sale", cell: (r) => <span className="whitespace-nowrap">{formatDate(r.last_sale)}</span> },
-                { head: "Turns per year", number: true, cell: (r) => amount(r.turns) },
-                { head: "Best order size", number: true, cell: (r) => (r.eoq === null ? "Not known" : amount(r.eoq, 0)) },
-              ]}
-            />
-            {data.total > data.rows.length && <p className="border-t border-line px-4 py-3 text-sm text-muted">The first {formatCount(data.rows.length)} of {formatCount(data.total)} are listed. The totals include all.</p>}
-          </div>
-          <ul className="mt-3 max-w-3xl list-disc space-y-1 pl-5 text-sm text-muted">
-            <li>Sales per day are those of the last 90 days. Excess is what lasts longer than another 90 days, and all stock that did not sell.</li>
-            <li>The age assumes that the oldest units are sold first.</li>
-            <li>Turns per year: yearly sales divided by the stock of today, not by the average stock.</li>
-            {data.eoq_missing.length > 0 && <li>For the best order size, enter {data.eoq_missing.join(" and ")}. <Link className="text-brand underline underline-offset-4" to="/settings/business">Settings</Link>, <Link className="text-brand underline underline-offset-4" to="/warehouses">Warehouses</Link></li>}
-          </ul>
+        <div className="mb-6 grid items-start gap-6 lg:grid-cols-2">
+          <dl className="card grid grid-cols-2 gap-4 p-5 text-sm">
+            {money && <div><dt className="text-muted">Stock value</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(data.value)}</dd></div>}
+            {money && <div><dt className="text-muted">Tied up in excess stock</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(data.excess_value)}</dd></div>}
+            <div><dt className="text-muted">Products not selling</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatCount(data.dead)}</dd></div>
+          </dl>
+          <section aria-label="Age of the stock" className="card p-5 text-sm">
+            <h2 className="mb-3 font-semibold">Age of the stock</h2>
+            {data.ageing.map((a) => (
+              <div key={a.label} className="flex justify-between gap-4 py-1">
+                <span>{a.label}</span>
+                <span className="tabular-nums">{formatQty(a.units)} units, {units ? `${((a.units / units) * 100).toFixed(1)}%` : "0%"}</span>
+              </div>
+            ))}
+          </section>
         </div>
+      )}
+      <div className="card overflow-hidden">
+        <div role="group" aria-label="Filter the stock" className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+          <Search label="Search SKU or product" value={search} onChange={setSearch} />
+          <Select hideLabel label="Warehouse" empty="All warehouses" options={warehouses} value={f.warehouse_id} onChange={(e) => setF({ ...f, warehouse_id: e.target.value })} />
+          <Select hideLabel label="Category" empty="All categories" options={categories} value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })} />
+          <Select hideLabel label="Show" options={[{ value: "all", label: "All stock" }, { value: "low", label: "Lasts under 14 days" }, { value: "excess", label: "More than 90 days of sales" }, { value: "dead", label: "Not selling" }]} value={f.show} onChange={(e) => setF({ ...f, show: e.target.value })} />
+          <button type="button" className="btn-plain ml-auto" disabled={loading || !!error || !rows.length} onClick={save}>Export CSV</button>
+        </div>
+        {loading && !data && !error && <Loading />}
+        {data && !error && (
+          <div aria-busy={loading} className={loading ? "opacity-60" : ""}>
+            <Table rows={rows} empty="No stock matches." columns={columns} scrollLabel="Stock by product and warehouse" sort={sort} onSort={sortBy} />
+            <p className="border-t border-line px-4 py-2.5 text-sm text-muted">
+              {search.trim() ? `${formatCount(rows.length)} of ${formatCount(data.rows.length)} rows match.` : `${formatCount(rows.length)} ${rows.length === 1 ? "row" : "rows"}, one per product and warehouse.`}
+              {data.total > data.rows.length && ` Only the first ${formatCount(data.rows.length)} of ${formatCount(data.total)} are loaded: choose a warehouse or category. The totals include all.`}
+            </p>
+          </div>
+        )}
+      </div>
+      {data && !error && (
+        <ul className="mt-3 max-w-3xl list-disc space-y-1 pl-5 text-sm text-muted">
+          <li>Sales per day are those of the last 90 days. Excess is what lasts longer than another 90 days, and all stock that did not sell.</li>
+          <li>The age assumes that the oldest units are sold first.</li>
+          <li>Turns per year: yearly sales divided by the stock of today, not by the average stock.</li>
+          {data.eoq_missing.length > 0 && <li>For the best order size, enter {data.eoq_missing.join(" and ")}. <Link className="text-brand underline underline-offset-4" to="/settings/business">Settings</Link>, <Link className="text-brand underline underline-offset-4" to="/warehouses">Warehouses</Link></li>}
+        </ul>
       )}
     </>
   );

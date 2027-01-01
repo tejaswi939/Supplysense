@@ -58,7 +58,10 @@ flowchart LR
 - **Actual and synthetic data stay apart.** Each company is `actual` or `synthetic`; synthetic ones always show a banner.
 - **Sessions.** The access token lasts 15 minutes and is kept in memory. The refresh token is an HttpOnly cookie that works
   once; using a stolen copy ends that login. Changing a role or password ends the user's sessions.
-- **Roles**: Owner, Planner, Sales, Warehouse, Viewer. Permissions are defined in `backend/app/core/permissions.py`.
+- **Roles**: Owner, Planner, Sales, Warehouse, Viewer, Supplier. Permissions are defined in `backend/app/core/permissions.py`.
+- **Suppliers are outsiders.** Their role has one permission, `supplier:portal`, and each login belongs to one supplier. They use
+  separate endpoints (`api/supplier_portal.py`); a test calls every other endpoint and expects a refusal. The date a supplier
+  promises is stored beside the expected date, never in it, because lateness is measured by the expected date.
 
 ## Choices forced by the development laptop
 

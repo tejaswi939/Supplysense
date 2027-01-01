@@ -27,7 +27,8 @@ from app.services.stock import opening_key  # noqa: E402
 from supplysense.common import SYNTHETIC, read_parquet  # noqa: E402
 
 EMAIL = "owner@demo.supplysense.example"
-NAME = "SYNTHETIC Demo Distributor"
+NAME = "Demo Distributor"
+EARLIER = "SYNTHETIC Demo Distributor"              # its name before 2027, so that it is not loaded a second time
 FOLDER = SYNTHETIC / (sys.argv[1] if len(sys.argv) > 1 else "app_demo")
 
 
@@ -94,7 +95,7 @@ def main() -> None:
     if not (FOLDER / "products.parquet").exists():
         sys.exit(f"{FOLDER} has no data. See the top of this file.")
     with SessionLocal.begin() as db:
-        if db.scalar(select(Company.id).where(Company.name == NAME, Company.data_class == "synthetic")):
+        if db.scalar(select(Company.id).where(Company.name.in_((NAME, EARLIER)), Company.data_class == "synthetic")):
             print("The demo company is already there.")
             return
         password = os.environ.get("SUPPLYSENSE_DEMO_PASSWORD") or secrets.token_urlsafe(12)

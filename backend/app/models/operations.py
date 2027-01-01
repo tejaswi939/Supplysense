@@ -166,6 +166,8 @@ class PurchaseOrder(Tenant, Updated, Base):
     warehouse_id: Mapped[int]
     order_date: Mapped[date]
     expected_date: Mapped[date | None]
+    promised_date: Mapped[date | None]             # by the supplier; never changes expected_date, which lateness is measured by
+    confirmed_at: Mapped[datetime | None]
     received_date: Mapped[date | None]
     status: Mapped[str] = mapped_column(String(20), server_default="draft")
 
